@@ -37,7 +37,7 @@ Tüm test setinde kritik olay AUROC 0,899 (GA 0,896 ile 0,903), yatış AUROC 0,
 | 4. Plan, resmî sayılarla karşılaştırma, bağımsız yeniden hesap | Model planı; plandan sapmalar; yayımlanmış sayılarla karşılaştırma; toplu sayılardan ikinci yoldan hesap | `docs/triage_model_plani.md`; aşağıda "Plan ve yapılan", "Resmî ve yayımlanmış sayılarla karşılaştırma"; `scripts/tutarlilik_kontrolu.py` |
 | 5. Yorum | Bulgunun ne anlama geldiği ve ne anlama gelmediği | Aşağıda "Yorum" ve "Kendi itirazlarımız" |
 | 6. Emsal ve özgünlük | Aynı veriyle yapılmış çalışmalar okundu; neyin yeni olmadığı açıkça yazıldı | Aşağıda "Emsal ve özgünlük", "Kaynakça" |
-| 7. Tek sayfa poster | Hocanın biçimine göre | `docs/poster/` (teslimden önce eklenir) |
+| 7. Tek sayfa poster | Hocanın biçimine göre | `docs/poster/triaige_poster.pdf`; sunum: `docs/sunum/triaige_sunum.pptx` |
 | 8. Alana uygun figürler | Orman grafiği ve kalibrasyon grafiği, toplu sayılardan kodla çizilir | `docs/figurler/`, `scripts/figurler.py` |
 
 ## Makul mü, yapılabilir mi
@@ -216,6 +216,7 @@ alındı: Sağlık Bakanlığı acil servis tebliği (2022) Ek-4, ESI El Kitabı
 
 ## Yapay zekâ kullanımı ve yazarlık
 
+- **Ekip (HSV Grup 2):** Ahmad Omar MUKHTAR, Zekeriyya Esad GEZEN, Muhammed KANAL, Abdullah KARA, İbrahim Talha KELEŞ.
 - Kod, analizler, belgeler, figürler ve web sitesi Claude (Anthropic) ile birlikte üretildi. Bu, yarışmanın çalışma biçimidir.
 - **İnsan kararları:** Hangi hipotezin seçileceği, 72 saatlik geri dönüş modelinin çıkarılması, modelin ESI kullanmaması
   (Türkiye'de ESI olmadığı için), ürünün merkezine canlı öncelik kuyruğunun konması ve verinin kullanımına ilişkin kararlar proje sahibine aittir (`DEVIR.md`, bölüm 2).
