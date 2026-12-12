@@ -15,7 +15,7 @@ Veritabanına hiçbir şey yazılmaz.
 
 1. Firebase konsolunda proje açın, **Blaze** planına geçin ve bütçe uyarısı kurun.
 2. *Authentication → Sign-in method*: **Email/Password** ve **Google**'ı açın.
-   *Authentication → Settings → Authorized domains* listesinde `triaige-90244.web.app` ve `triaige-90244.firebaseapp.com` olmalı (varsayılan olarak vardır).
+   *Authentication → Settings → Authorized domains* listesine **`triaige.web.app`** ekleyin (proje kimlikli adresler varsayılan olarak vardır).
 3. *Project settings → Your apps → Web (</>)* ile bir web uygulaması ekleyin. Çıkan değerleri
    `web/public/assets/firebase-config.js` dosyasına yapıştırın.
 4. `web/.firebaserc` içindeki `triaige-90244` yerine proje kimliğinizi yazın.
@@ -59,6 +59,18 @@ firebase deploy --only hosting
 ```
 
 Komut bittiğinde site `https://triaige-90244.web.app` adresinde açılır.
+
+## Spark (ücretsiz) planda yalnızca tanıtım sitesi
+
+Cloud Run, Blaze planı ister. Blaze'e geçmeden önce siteyi `/api` yönlendirmesi olmadan yayınlamak için:
+
+```bash
+firebase hosting:sites:create triaige --project triaige-90244   # bir kez
+firebase deploy --only hosting --config firebase.spark.json
+```
+
+Bu durumda demo sayfası açılır ama "Demo sunucusu henüz yayında değil" mesajı gösterir. Blaze'e geçip 1. adımı yaptıktan
+sonra normal `firebase deploy --only hosting` komutuyla yeniden yayınlayın.
 
 ## 3. Yayından önce kontrol listesi
 

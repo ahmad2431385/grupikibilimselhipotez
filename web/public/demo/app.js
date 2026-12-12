@@ -438,4 +438,9 @@ async function init() {
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); $("#cardBackdrop").hidden = true; $("#auditBackdrop").hidden = true; } });
 }
-init().catch((e) => { document.body.insertAdjacentHTML("beforeend", `<div class="toast">Başlatılamadı: ${esc(e.message)}</div>`); });
+init().catch((e) => {
+  // Model sunucusu yoksa (ör. site yayında, sunucu henüz kurulmadı) anlaşılır bir mesaj göster.
+  const down = /not found|failed to fetch|bad gateway|service unavailable/i.test(String(e.message));
+  const text = down ? "Demo sunucusu şu an çalışmıyor veya henüz yayında değil. Lütfen daha sonra yeniden deneyin." : "Başlatılamadı: " + e.message;
+  document.body.insertAdjacentHTML("beforeend", `<div class="toast">${esc(text)}</div>`);
+});
