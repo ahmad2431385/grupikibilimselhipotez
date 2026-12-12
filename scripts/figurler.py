@@ -108,7 +108,7 @@ def orman_satirlari(kart: dict) -> list[dict]:
     z = k["zaman_bazli_dogrulama"]["test"]
     ekle("Genel", "Zamana göre ayrım (≤2016 eğitim, ≥2018 test)", z["auroc"], z["n"], z["olay"])
     e3 = k["ESI3_test"]
-    ekle("Genel", "Yalnız ESI 3 hastaları (sarı alan)", e3["auroc"], e3["n"], e3["olay"],
+    ekle("Genel", "Yalnız ESI 3 (sarı alan dengi grup)", e3["auroc"], e3["n"], e3["olay"],
          e3["auroc_ci95"])
 
     adlar = {
@@ -195,7 +195,7 @@ def figur_a(kart: dict) -> list[dict]:
     ax.text(2.16, -0.75, "Kritik olay / başvuru", transform=donusum, ha="right", va="bottom",
             fontsize=7.8, fontweight="bold", clip_on=False)
 
-    fig.text(0.02, 0.975, "Figür A. Model kritik olayı bütün alt gruplarda ayırt ediyor; en zor grup ESI 3 (0,813)",
+    fig.text(0.02, 0.975, "Figür A. Model kritik olayı bütün alt gruplarda ayırt ediyor; en zor grup sarı alan dengi ESI 3 (0,813)",
              ha="left", va="top", fontsize=10.5, fontweight="bold")
     fig.text(0.02, 0.945, "Kritik olay: 12 saat içinde yoğun bakım yatışı, acilde kritik ilaç gereksinimi ya da 24 saat içinde ölüm. Test seti 102.248 başvuru.\n"
              "Noktalı çizgi: triaj seviyesi (ESI) tek başına, ESI kaydı olan başvurularda. Aynı başvurularda model yaklaşık 0,89; fark +0,095 (0,090 ile 0,100).",

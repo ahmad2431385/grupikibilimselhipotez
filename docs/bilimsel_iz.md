@@ -5,8 +5,9 @@ Bu belge, çalışmanın sekiz adımını ve her adımın kanıtının depoda ne
 Buradaki her sayı `docs/model_card_triage_v1.json` dosyasından gelir ve
 `python scripts/tutarlilik_kontrolu.py` komutuyla yeniden sınanabilir.
 
-Kısaltmalar: **ESI**, ABD'de kullanılan beş basamaklı triaj seviyesidir (1 en acil). ESI 3, Türkiye'deki sarı alana
-en yakın gruptur. **AUROC**, modelin olay yaşayan hastayı yaşamayandan ayırt etme başarısıdır (0,5 yazı tura, 1,0 kusursuz).
+Kısaltmalar: **ESI** (Emergency Severity Index), verinin geldiği ABD hastanesinin kullandığı beş basamaklı triaj ölçeğidir (1 en acil, 5 en az acil).
+Türkiye'de acil servisler üç renkli (kırmızı, sarı, yeşil) triaj kullanır; ESI 3 sarı alana en yakın gruptur. Bu yaklaşık bir eşleştirmedir,
+bire bir değildir; bu belgede "sarı alan" dediğimiz yerde ölçülen grup ESI 3'tür (bkz. Sınırlılıklar). **AUROC**, modelin olay yaşayan hastayı yaşamayandan ayırt etme başarısıdır (0,5 yazı tura, 1,0 kusursuz).
 **GA**, %95 güven aralığıdır.
 
 ## Tek cümleyle hipotez
@@ -193,6 +194,10 @@ yapılamadı. ESI 3 içinde yeniden sıralamayı aynı veride yapan bir çalış
 ## Sınırlılıklar
 
 - Tek merkez (Boston, 2011 ile 2019 arası), geriye dönük, yalnız yetişkin.
+- **Triaj ölçeği farkı:** Bütün sonuçlar ABD'nin beş basamaklı ESI ölçeğiyle triaj edilmiş hastalarda ölçüldü. Türkiye'deki üç renkli triajda
+  alanlara ayırma ölçütleri farklıdır; "ESI 3 yaklaşık olarak sarı alan" bir varsayımdır ve sınanmadı. Bir Türkiye hastanesinin sarı alanındaki
+  hasta karması, kritik olay oranı ve bu yüzden modelin başarısı ile kalibrasyonu farklı çıkabilir. Yerel veriyle doğrulama ve yeniden kalibrasyon
+  yapılmadan sonuçlar Türkiye'ye taşınamaz.
 - Dış doğrulama, ileriye dönük deneme ve hemşirelerle kullanılabilirlik denemesi yapılmadı.
 - Bütün çalışma (veri taraması, pilot, plan, dört model sürümü) tek bir günde yapıldı.
 - Ham veriden bağımsız ikinci bir yeniden hesaplama yapılmadı.

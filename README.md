@@ -6,14 +6,19 @@ triaj anında bilinen bilgilerle kritik olay ve yatış riskine göre sıralayan
 > **Araştırma prototipidir, klinik kullanım için onaylı değildir.** Demo yalnız uydurma (sentetik) hastalarla çalışır.
 > Son karar klinisyene aittir; düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.
 
-**Hipotez:** Triaj seviyesini (ESI) hiç kullanmayan bir model, aynı seviyedeki (ESI 3, sarı alan) hastaları kritik olay riskine göre
+**Hipotez:** Triaj seviyesini hiç kullanmayan bir model, aynı seviyede bekleyen hastaları (sarı alan; veride ESI 3) kritik olay riskine göre
 sıralayabilir; böylece sırada bekleyen gizli yüksek riskli hasta öne alınabilir.
+
+> **ESI nedir?** Verinin geldiği ABD hastanesinin kullandığı beş basamaklı triaj ölçeğidir (Emergency Severity Index; 1 en acil, 5 en az acil).
+> Sonuçlar bu ölçeğe göre ölçüldüğü için belgelerde adı geçer. ESI 3, Türkiye'deki sarı alana en yakın gruptur; bu yaklaşık bir eşleştirmedir,
+> bire bir değildir. Beş basamaklı ABD ölçeği ile Türkiye'nin üç renkli triajı arasındaki fark çalışmanın bir sınırıdır
+> ([`docs/bilimsel_iz.md`](docs/bilimsel_iz.md), Sınırlılıklar).
 
 | Bulgu (test seti: modelin görmediği 102.248 başvuru, MIMIC-IV-ED v2.2) | Sayı |
 |---|---|
-| Yalnız ESI 3 hastaları içinde kritik olayı ayırt etme (AUROC) | **0,813** (%95 GA 0,800 ile 0,827) |
-| Gizli yüksek risk uyarısı ESI 3 hastalarının %6,8'ine çıkar; bu grupta kritik olay oranı | **%8,0** (uyarı almayanlarda %1,35) |
-| 50 kişilik sarı alan kuyruğu benzetiminde kritik hastanın ortanca sırası | rastgele sırada 25., model ile **7.** |
+| Yalnız sarı alan dengi grupta (ESI 3) kritik olayı ayırt etme (AUROC) | **0,813** (%95 GA 0,800 ile 0,827) |
+| Gizli yüksek risk uyarısı bu gruptaki hastaların %6,8'ine çıkar; uyarı alanlarda kritik olay oranı | **%8,0** (uyarı almayanlarda %1,35) |
+| 50 kişilik kuyruk benzetiminde (ESI 3 test hastalarından) kritik hastanın ortanca sırası | rastgele sırada 25., model ile **7.** |
 | Tüm test setinde AUROC: kritik olay, yatış | 0,899 ve 0,862 |
 
 Canlı site ve demo: <https://triaige.hemsefer.com>

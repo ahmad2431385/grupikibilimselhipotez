@@ -5,6 +5,10 @@
 
 ![Bekleme kuyruğu](../web/public/assets/img/kuyruk.webp)
 
+> **ESI ve sarı alan:** Model, ABD'nin beş basamaklı triaj ölçeği ESI ile (1 en acil) triaj edilmiş hastaların verisiyle kuruldu ve sınandı.
+> Bu belgede "sarı alan" dediğimiz yerde ölçülen grup ESI 3'tür; ESI 2 ise bir üst aciliyet basamağıdır (kırmızı alana yakın risk).
+> Eşleştirme yaklaşıktır, bire bir değildir; Türkiye verisiyle doğrulanmadı ([bilimsel iz](bilimsel_iz.md), Sınırlılıklar).
+
 ## Ne yapar?
 
 Sarı (veya yeşil) alanda bekleyen her hasta için triaj anındaki bilgilerden iki olasılık hesaplar ve kuyruğu canlı olarak sıralar:

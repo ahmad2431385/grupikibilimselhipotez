@@ -6,7 +6,7 @@ Bu dosyayı `python scripts/figurler.py` üretir; elle düzenlenmez. Kaynak: `do
 |---|---|---|---|---|---|---|---|---|
 | A | Genel | Tüm test seti | 0.8993 | 0.8958 | 0.9030 | 102248 | 7736 | bootstrap |
 | A | Genel | Zamana göre ayrım (≤2016 eğitim, ≥2018 test) | 0.8933 | 0.8892 | 0.8974 | 126053 | 10571 | Hanley-McNeil (yaklaşık) |
-| A | Genel | Yalnız ESI 3 hastaları (sarı alan) | 0.8130 | 0.7996 | 0.8266 | 53812 | 969 | bootstrap |
+| A | Genel | Yalnız ESI 3 (sarı alan dengi grup) | 0.8130 | 0.7996 | 0.8266 | 53812 | 969 | bootstrap |
 | A | Cinsiyet | Kadın | 0.9036 | 0.8969 | 0.9103 | 55170 | 3534 | Hanley-McNeil (yaklaşık) |
 | A | Cinsiyet | Erkek | 0.8924 | 0.8859 | 0.8989 | 47078 | 4202 | Hanley-McNeil (yaklaşık) |
 | A | Yaş | 18-44 | 0.9087 | 0.8976 | 0.9198 | 37247 | 1236 | Hanley-McNeil (yaklaşık) |

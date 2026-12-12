@@ -17,9 +17,9 @@
   .bant .ana { font-size: 14.2pt; font-weight: 700; line-height: 1.3; }
   .bant .sayi b { display: block; font-size: 27pt; line-height: 1.05; color: #1757a6; font-weight: 700; letter-spacing: -0.01em; }
   .bant .sayi span { display: block; margin-top: 1.5mm; font-size: 9.6pt; line-height: 1.35; color: #333; }
-  main { margin: 6mm 14mm 0; height: 190mm; display: grid; grid-template-columns: 96mm 178mm 106mm; column-gap: 6mm; }
+  main { margin: 6mm 14mm 0; height: 190mm; display: grid; grid-template-columns: 103mm 171mm 106mm; column-gap: 6mm; }
   h2 { margin: 0 0 1.6mm; font-size: 13.5pt; color: #0f1b2d; font-weight: 700; }
-  section { margin-bottom: 4.6mm; }
+  section { margin-bottom: 3.8mm; }
   section p { margin: 0 0 1.6mm; }
   ul { margin: 0; padding-left: 4.2mm; }
   li { margin-bottom: 1mm; }
@@ -42,9 +42,9 @@
 </header>
 
 <div class="bant">
-  <div class="ana">Triaj seviyesini hiç kullanmayan bir model, aynı seviyedeki (ESI 3) hastalar içinde kritik olay yaşayacak olanları ayırt edebiliyor.</div>
-  <div class="sayi"><b>0,813</b><span>ESI 3 içinde ayırt etme (AUROC), %95 güven aralığı 0,800 ile 0,827</span></div>
-  <div class="sayi"><b>%8,0 ve %1,35</b><span>uyarı alan ve almayan ESI 3 hastalarında kritik olay oranı; uyarı hastaların %6,8'ine çıkar</span></div>
+  <div class="ana">Triaj seviyesini hiç kullanmayan bir model, sarı alan dengi grupta bekleyen hastalar içinde kritik olay yaşayacak olanları ayırt edebiliyor.</div>
+  <div class="sayi"><b>0,813</b><span>sarı alan dengi grupta (ESI 3) ayırt etme başarısı (AUROC), %95 güven aralığı 0,800 ile 0,827</span></div>
+  <div class="sayi"><b>%8,0 ve %1,35</b><span>uyarı alan ve almayan hastalarda kritik olay oranı; uyarı bu gruptaki hastaların %6,8'ine çıkar</span></div>
   <div class="sayi"><b>25. → 7.</b><span>50 kişilik kuyruk benzetiminde kritik hastanın ortanca sırası: rastgele sıra ve model sırası</span></div>
 </div>
 
@@ -52,24 +52,24 @@
   <div>
     <section>
       <h2>Soru</h2>
-      <p>Acil başvurularının yarısından fazlası aynı triaj seviyesini (ESI 3, Türkiye'de sarı alana en yakın grup) alır. Bu grubun içinde, triaj anında bilinen bilgilerle kritik olay yaşayacak hasta öne alınabilir mi?</p>
+      <p>Sarı alanda bekleyen hastaların hepsi aynı öncelikte görünür. Kritik olay yaşayacak hasta, triaj anındaki bilgilerle öne alınabilir mi?</p>
+      <p><b>ESI nedir?</b> Verinin geldiği ABD hastanesinin beş basamaklı triaj ölçeği (1 en acil). ESI 3, Türkiye'deki sarı alana en yakın gruptur (başvuruların %54'ü); eşleşme yaklaşıktır, bire bir değildir.</p>
     </section>
     <section>
       <h2>Yöntem</h2>
-      <p>Tek merkezli, geriye dönük veri (Boston, 2011 ile 2019). Hasta bazında ayrım: eğitim 269.489, kalibrasyon 41.485, test 102.248 başvuru.</p>
+      <p>Tek merkezli, geriye dönük veri (Boston, 2011 ile 2019). Hasta bazında ayrım; test seti 102.248 başvuru.</p>
       <p><b>Girdiler:</b> yaş, ilk vitaller, şikâyet, geliş şekli, önceki başvuru ve tanılar. Triaj seviyesi, köken ve sigorta modele girmez.</p>
-      <p><b>Kritik olay:</b> 12 saatte yoğun bakım yatışı, acilde vazopresör, entübasyon ya da resüsitasyon ilacı, ya da 24 saatte ölüm (testte %7,6).</p>
-      <p><b>Model:</b> monoton kısıtlı gradient boosting, izotonik kalibrasyon. Karşılaştırma: yalnız triaj seviyesi ve lojistik regresyon. Güven aralıkları bootstrap ile.</p>
+      <p><b>Kritik olay:</b> 12 saatte yoğun bakım yatışı, acilde vazopresör, entübasyon ya da resüsitasyon ilacı, 24 saatte ölüm (%7,6).</p>
+      <p><b>Model:</b> monoton kısıtlı gradient boosting, izotonik kalibrasyon. Karşılaştırma: yalnız triaj seviyesi, lojistik regresyon. Güven aralıkları bootstrap ile.</p>
     </section>
     <section>
       <h2>Tartışma ve sınırlar</h2>
       <ul>
-        <li>Aynı veride yatış ve kritik sonuç tahmini yeni değildir (Xie 2022; ESI'siz model: Jung 2026). Katkımız, soruyu aynı seviye içindeki sıralamaya ve bir uyarı bütçesine çevirmektir.</li>
-        <li>Lojistik regresyon çok yakındır (0,889'a karşı 0,899).</li>
-        <li>80 yaş üstünde (0,851) ve sık başvuranlarda (0,876) model daha zayıftır.</li>
-        <li>ESI 3'teki kritik olayların yaklaşık %7'si en düşük önceliğe düşer; düşük puan güvence değildir.</li>
+        <li>Bu veride yatış ve kritik sonuç tahmini yeni değildir (Xie 2022; Jung 2026). Katkımız: seviye içi sıralama ve uyarı bütçesi.</li>
+        <li>Lojistik regresyon çok yakındır (0,889'a karşı 0,899). 80 yaş üstünde (0,851), sık başvuranlarda (0,876) zayıflar.</li>
+        <li>Bu gruptaki kritik olayların yaklaşık %7'si en düşük önceliğe düşer; düşük puan güvence değildir.</li>
         <li>Test seti dört model sürümünde de ölçüldü; plan depoya sonuçlardan sonra girdi.</li>
-        <li>Dış doğrulama yok. Türkiye verisiyle yeniden kalibrasyon gerekir. Klinik fayda gösterilmedi.</li>
+        <li>Veri ABD'den gelir; beş basamaklı ESI, Türkiye'nin üç renkli triajıyla bire bir örtüşmez. Dış doğrulama ve klinik fayda kanıtı yok; Türkiye verisiyle doğrulama gerekir.</li>
       </ul>
     </section>
   </div>
@@ -84,7 +84,7 @@
     <div class="figur" style="margin-top: 1mm">
       <img src="../figurler/figur_b_kalibrasyon_dikey.svg" alt="Figür B: kalibrasyon grafiği" style="width: 80mm; margin: 0 auto">
     </div>
-    <h3>ESI 3 içinde öncelik düzeyleri (test seti)</h3>
+    <h3>Sarı alan dengi grupta (ESI 3) öncelik düzeyleri, test seti</h3>
     <table>
       <tr><th>Düzey</th><th>Pay</th><th>Kritik olay</th><th>Yatış</th></tr>
       <tr><td>P1 (gizli risk)</td><td>%6,8</td><td>%8,0</td><td>%87</td></tr>
