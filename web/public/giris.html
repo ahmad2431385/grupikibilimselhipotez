@@ -12,9 +12,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <meta name="theme-color" content="#5B21B6">
 <!--head:end-->
-<link rel="stylesheet" href="/assets/site.css?v=5895539991">
-<script src="/assets/firebase-config.js?v=c268ef80ea"></script>
-<script src="/assets/auth.js?v=fea48d113e"></script>
+<link rel="stylesheet" href="/assets/site.css?v=7782f6146e">
+<script src="/assets/firebase-config.js?v=3066382899"></script>
+<script src="/assets/auth.js?v=05f6453187"></script>
 </head>
 <body>
 <!--nav:start-->
@@ -48,6 +48,11 @@
 
   <div class="auth-main">
     <div class="auth-card">
+      <div id="guestBox" class="guest" hidden>
+        <button class="btn primary block" id="guestBtn" type="button">Kayıt olmadan dene</button>
+        <p class="note" id="guestNote">E-posta ve şifre gerekmez; bu tarayıcıya özel geçici bir misafir oturumu açılır. Devam ederek <a href="/kosullar.html">kullanım koşullarını</a> kabul etmiş ve <a href="/kvkk.html">aydınlatma metnini</a> okumuş sayılırsınız.</p>
+        <div class="sep">veya hesabınızla</div>
+      </div>
       <div class="tabs" role="tablist">
         <button role="tab" id="tabIn" aria-selected="true">Giriş yap</button>
         <button role="tab" id="tabUp" aria-selected="false">Hesap oluştur</button>
@@ -85,11 +90,12 @@
   </div>
 </main>
 
-<script src="/assets/site.js?v=7f4f713218"></script>
+<script src="/assets/site.js?v=2a02ae20af"></script>
 <script>
 (function () {
   var A = window.TriajAuth;
-  var next = A.safeNext(new URLSearchParams(location.search).get("next") || "/demo/");
+  var cameFrom = new URLSearchParams(location.search).get("next");
+  var next = A.safeNext(cameFrom || "/demo/");
   var $ = function (id) { return document.getElementById(id); };
   var show = function (text, ok) { var m = $("msg"); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err"); m.hidden = false; };
   var busy = function (form, on) { [].forEach.call(form.querySelectorAll("button"), function (b) { b.disabled = on; }); };
@@ -115,9 +121,21 @@
     document.querySelector(".sep").hidden = true;
     $("googleNote").hidden = true;
   }
-  var redirecting = false;
+  var redirecting = false, guestAsked = false, isGuest = false;
+  if (A.guestEnabled) {
+    $("guestBox").hidden = false;
+    $("guestBtn").onclick = function () {
+      var b = $("guestBtn");
+      if (isGuest) { location.replace(next); return; } // misafir oturumu zaten açık
+      guestAsked = true; b.disabled = true;
+      A.guest().catch(function (err) { guestAsked = false; b.disabled = false; show(A.message(err)); });
+    };
+  }
   A.onUser(function (u) {
     if (!u || redirecting) return;
+    // Misafir oturumu açıkken bu sayfaya gelen kişi hesap açmak ya da giriş yapmak istiyor olabilir: yönlendirme yapılmaz.
+    // Demo sayfasından buraya gönderildiyse (next) misafir oturumu geçerlidir, demoya geri dönülür.
+    if (u.isAnonymous && !guestAsked && !cameFrom) { isGuest = true; $("guestBtn").textContent = "Misafir olarak devam et"; return; }
     redirecting = true;
     // Kayıt sırasında ad ve doğrulama e-postası tamamlanmadan sayfadan ayrılma.
     A.whenIdle().then(function () { location.replace(next); });

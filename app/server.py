@@ -175,6 +175,8 @@ def _public(rec: dict, now: float) -> dict:
         keep["kirmizi_ts"] = rec["kirmizi_ts"]
         keep["kirmizi_dk"] = round((now - rec["kirmizi_ts"]) / 60, 1)
         keep["kirmizi_kaynak"] = rec.get("kirmizi_kaynak")
+    if rec.get("duzeltmeler"):
+        keep["duzeltmeler"] = rec["duzeltmeler"]
     return keep
 
 
@@ -282,9 +284,11 @@ def queue(alan: str = "sari", st: Session = Depends(session)):
 
 
 @app.post("/api/score")
-def score_preview(t: TriageIn, st: Session = Depends(session)):
+def score_preview(t: TriageIn, pid: str | None = None, st: Session = Depends(session)):
     rec = t.model_dump()
-    rec["arrival_hour"] = datetime.now().hour
+    old = st.patients.get(pid) if pid else None
+    # Kayıt düzeltmesinde önizleme, hastanın kendi geliş saatiyle hesaplanır (kaydedilecek skorla aynı olsun).
+    rec["arrival_hour"] = old["arrival_hour"] if old else datetime.now().hour
     return st.model.score([rec])[0].as_dict()
 
 
@@ -302,6 +306,74 @@ def add_patient(t: TriageIn, st: Session = Depends(session)):
             rec["kirmizi_ts"], rec["kirmizi_kaynak"] = rec["giris_ts"], "triaj"
         _score_and_store(st, rec, "triage_formu")
         return _public(rec, time.time())
+
+
+def _same(a, b) -> bool:
+    """Düzeltmede 'değişti mi' karşılaştırması: boş/0/False aynı sayılmaz, ama 88 ile 88.0 aynıdır."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return bool(a) == bool(b)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return float(a) == float(b)
+    if isinstance(a, list) and isinstance(b, list):
+        return sorted(a) == sorted(b)
+    return a == b
+
+
+# Formda işaret kutusu olan alanlar: işaretsiz kutu "yok" demektir; kayıtta hiç bulunmaması ile aynıdır.
+_FLAG_FIELDS = {"pregnant", "trauma_team", "pain_unassessable"} | {k for k in TriageIn.model_fields if k.startswith("dx_")}
+_SCORE_KEYS = ("duzey", "oncelik_puani", "p_kritik", "p_yatis", "gizli_risk")
+
+
+@app.get("/api/patients/{pid}")
+def get_patient(pid: str, st: Session = Depends(session)):
+    """Kayıt düzeltme formunu doldurmak için hastanın triaj kaydı (formdaki alanlar)."""
+    with _lock:
+        rec = st.patients.get(pid)
+        if not rec:
+            raise HTTPException(404, "Hasta bulunamadı")
+        kayit = {k: rec.get(k) for k in TriageIn.model_fields}
+        for k in ("pregnant", "trauma_team", "pain_unassessable"):  # uydurma hastalarda bu alanlar hiç olmayabilir
+            kayit[k] = bool(kayit[k])
+        return {"id": pid, "kayit": kayit, "duzeltmeler": rec.get("duzeltmeler", [])}
+
+
+@app.put("/api/patients/{pid}")
+def edit_patient(pid: str, t: TriageIn, st: Session = Depends(session)):
+    """Kayıtlı hastanın triaj bilgisini düzeltir: skor yeniden hesaplanır, eski ve yeni değerler kayda geçer.
+
+    Geliş zamanı (bekleme süresi), triaj alanı ve hastanın durumu değişmez; alan değişikliği ayrı bir eylemdir.
+    """
+    with _lock:
+        rec = st.patients.get(pid)
+        if not rec:
+            raise HTTPException(404, "Hasta bulunamadı")
+        sent = t.model_dump(exclude_unset=True)
+        sent.pop("alan", None)
+        if not sent.get("ad"):
+            sent.pop("ad", None)
+        degisen = {}
+        for k, v in sent.items():
+            old = rec.get(k)
+            same = (bool(old) == bool(v)) if k in _FLAG_FIELDS else _same(old, v)
+            if not same:
+                degisen[k] = {"eski": old, "yeni": v}
+        if not degisen:
+            return {"degisti": False, "degisen": {}, "hasta": _public(rec, time.time())}
+        eski = {k: rec["skor"].get(k) for k in _SCORE_KEYS}
+        for k, d in degisen.items():
+            rec[k] = d["yeni"]
+        sc = st.model.score([rec])[0].as_dict()
+        rec["skor"] = sc
+        yeni = {k: sc.get(k) for k in _SCORE_KEYS}
+        # Uyarı eski değerlerle geçildiyse, değerler değişince yeniden değerlendirmeye açılır.
+        reopened = bool(rec.get("geri_bildirim") and rec["geri_bildirim"].get("eylem") == "gec")
+        if reopened:
+            rec.pop("geri_bildirim")
+        entry = {"zaman": datetime.now().isoformat(timespec="seconds"), "degisen": degisen, "eski_skor": eski, "yeni_skor": yeni}
+        rec.setdefault("duzeltmeler", []).append(entry)
+        rec["duzeltmeler"] = rec["duzeltmeler"][-20:]
+        st.log("kayit_duzeltildi", pid, degisen=degisen, eski_skor=eski, yeni_skor=yeni, uyari_yeniden_acildi=reopened)
+        return {"degisti": True, "degisen": degisen, "eski_skor": eski, "yeni_skor": yeni, "hasta": _public(rec, time.time())}
 
 
 @app.post("/api/patients/{pid}/action")

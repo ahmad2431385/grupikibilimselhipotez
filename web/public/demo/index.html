@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <script>if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))location.replace("https://triaige.hemsefer.com"+location.pathname+location.search+location.hash)</script>
-<link rel="stylesheet" href="/demo/styles.css?v=b4c108b2f5">
+<link rel="stylesheet" href="/demo/styles.css?v=201a8be9b0">
 </head>
 <body>
 <header class="topbar">
@@ -91,7 +91,7 @@
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-head">
-    <div><h2>Yeni triaj kaydı</h2><p class="muted">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
+    <div><h2 id="drawerTitle">Yeni triaj kaydı</h2><p class="muted" id="drawerSub">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
     <button class="icon-btn" id="drawerClose" aria-label="Kapat">✕</button>
   </div>
   <form id="triageForm" class="drawer-body" autocomplete="off">
@@ -197,10 +197,10 @@
 
 <div class="toast" id="toast" hidden></div>
 <script>window.TRIAGE_AUTH_READY = new Promise((r) => (window.__authResolve = r));</script>
-<script src="/assets/firebase-config.js?v=c268ef80ea"></script>
-<script src="/assets/auth.js?v=fea48d113e"></script>
+<script src="/assets/firebase-config.js?v=3066382899"></script>
+<script src="/assets/auth.js?v=05f6453187"></script>
 <script>TriajAuth.guardDemo();</script>
-<script src="/demo/app.js?v=31f517b793"></script>
+<script src="/demo/app.js?v=4693d68127"></script>
 <script src="/assets/demo-shell.js?v=ba4450b116"></script>
 </body>
 </html>

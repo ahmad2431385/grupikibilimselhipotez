@@ -231,3 +231,7 @@ footer .wrap{grid-template-columns:1.5fr 1fr 1.1fr}
 .lv2{background:#C2410C}
 .kicker{color:#6D28D9}
 @media (max-width:900px){ footer .wrap{grid-template-columns:1fr} }
+
+/* Kayıtsız giriş kutusu */
+.guest .note{font-size:12.5px;margin:10px 0 0}
+.guest .sep{margin:18px 0 14px}

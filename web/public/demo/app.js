@@ -11,7 +11,7 @@ const fmtNum = (x, d = 3) => (x == null ? "–" : Number(x).toLocaleString("tr-T
 
 const state = {
   meta: null, area: "sari", rows: [], selected: null, serverOffset: 0, search: "",
-  seen: new Set(), firstLoad: true, cc: [], ccFlat: [], alerts: [], alertsDone: [], liveTimer: null,
+  seen: new Set(), firstLoad: true, cc: [], ccFlat: [], alerts: [], alertsDone: [], liveTimer: null, editId: null, fails: 0,
 };
 
 // Web sitesi modunda (Firebase) sayfa, kimlik belirtecini veren bir söz (promise) tanımlar: window.TRIAGE_AUTH_READY
@@ -258,17 +258,98 @@ function renderDetail(r) {
         <span>Kullandığı ilaçlar</span><span>${r.med_count == null ? "bilinmiyor" : `${r.med_count} ilaç${meds.length ? " · " + meds.join(", ") : ""}`}</span>
       </div>
     </div>
-    <div class="d-actions" ${red ? "hidden" : ""}>
-      <button class="btn primary" data-act="muayeneye_al">Muayeneye al</button>
-      <button class="btn ghost" data-act="alan_yukselt">Alanı yükselt</button>
-      ${s.gizli_risk && !r.geri_bildirim ? `<button class="btn ghost" data-act="gec_ac">Uyarıyı geç…</button>` : ""}
+    ${r.duzeltmeler?.length ? `<div class="d-section" id="editHistory">
+      <h3>Kayıt düzeltmeleri (${r.duzeltmeler.length})</h3>
+      <ul class="edits">${[...r.duzeltmeler].reverse().map((d) => `<li><div class="edit-when">${esc(d.zaman.slice(11, 16))} · ${esc(scoreChange(d))}</div>
+        <div class="edit-what">${changeLines(d.degisen).map((x) => `<span>${esc(x)}</span>`).join("")}</div></li>`).join("")}</ul>
+      <div class="note" style="padding:6px 0 0">Eski ve yeni değerler denetim kaydında da durur.</div>
+    </div>` : ""}
+    <div class="d-actions">
+      ${red ? "" : `<button class="btn primary" data-act="muayeneye_al">Muayeneye al</button>
+      <button class="btn ghost" data-act="alan_yukselt">Alanı yükselt</button>`}
+      ${!red && s.gizli_risk && !r.geri_bildirim ? `<button class="btn ghost" data-act="gec_ac">Uyarıyı geç…</button>` : ""}
+      <button class="btn ghost" data-act="duzelt" title="Yanlış girilen triaj bilgisini düzelt; skor yeniden hesaplanır">Kaydı düzelt</button>
     </div>
     <div class="note">Model ${esc(state.meta.model_surum)} · Gerekçeler SHAP katkılarından üretilir; nedensellik ifade etmez.</div>`;
   $("#toggleDown")?.addEventListener("click", (e) => { $("#downList").hidden = !$("#downList").hidden; e.target.remove(); });
   $$("#detail [data-act]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.act === "gec_ac") return openAlerts(r.id);
+    if (b.dataset.act === "duzelt") return openEdit(r.id);
     doAction(r.id, b.dataset.act);
   }));
+}
+
+/* ---------------- Kayıt düzeltme ---------------- */
+const FIELD_TR = { ad: "Ad", age: "Yaş", sex: "Cinsiyet", arrival: "Geliş şekli", complaints: "Şikâyet", temp_c: "Ateş", heart_rate: "Nabız",
+  resp_rate: "Solunum", spo2: "SpO₂", sbp: "Sistolik KB", dbp: "Diyastolik KB", pain: "Ağrı", pain_unassessable: "Ağrı değerlendirilemedi",
+  pregnant: "Gebe", trauma_team: "Travma ekibine", prior_visits_365: "12 ayda acil başvuru", prior_visits_30: "30 günde acil başvuru",
+  prior_admits_365: "12 ayda yatış", prior_critical_365: "12 ayda kritik olay", days_since_last_visit: "Son başvurudan gün",
+  med_count: "İlaç sayısı", med_anticoag: "Antikoagülan", med_antiplatelet: "Antiagregan", med_insulin: "İnsülin",
+  med_antihypertensive: "Antihipertansif", med_diuretic: "Diüretik", med_opioid: "Opioid", med_benzo: "Benzodiazepin" };
+const fieldName = (k) => FIELD_TR[k] || state.meta?.kronik?.[k] || k;
+function fieldVal(k, v) {
+  if (k === "complaints") return (v || []).map(ccName).join(", ") || "yok";
+  if (k === "sex") return v === "E" ? "Erkek" : v === "K" ? "Kadın" : "boş";
+  if (k === "arrival") return { ayakta: "Ayakta", ambulans: "Ambulans", diger: "Diğer" }[v] || "boş";
+  const flag = k.startsWith("dx_") || (k.startsWith("med_") && k !== "med_count") || ["pregnant", "trauma_team", "pain_unassessable"].includes(k);
+  if (flag) return v == null ? "bilinmiyor" : v ? "var" : "yok";
+  if (v == null || v === "") return "boş";
+  return String(v).replace(".", ",");
+}
+// "Nabız: 88 → 120" satırları. İlaç bilgisi ilk kez girildiğinde oluşan "bilinmiyor → yok" satırları gösterilmez.
+function changeLines(degisen) {
+  return Object.entries(degisen || {})
+    .filter(([k, d]) => !(k.startsWith("med_") && k !== "med_count" && d.eski == null && !d.yeni))
+    .map(([k, d]) => `${fieldName(k)}: ${fieldVal(k, d.eski)} → ${fieldVal(k, d.yeni)}`);
+}
+function scoreChange(d) {
+  const a = d.eski_skor || {}, b = d.yeni_skor || {};
+  const lv = a.duzey === b.duzey ? `düzey ${b.duzey} (değişmedi)` : `düzey ${a.duzey} → ${b.duzey}`;
+  return `${lv} · öncelik puanı ${Math.round(a.oncelik_puani)} → ${Math.round(b.oncelik_puani)}`;
+}
+function fillForm(kayit) {
+  const f = $("#triageForm");
+  for (const el of f.elements) {
+    if (!el.name || !(el.name in kayit)) continue;
+    const v = kayit[el.name];
+    if (el.type === "checkbox") el.checked = !!v;
+    else el.value = v == null ? "" : v;
+  }
+  state.cc = (kayit.complaints || []).filter((id) => state.ccFlat.some((c) => c.id === id));
+  renderCcSelected();
+}
+function setDrawerMode(edit, name) {
+  $("#drawerTitle").textContent = edit ? `Kaydı düzelt: ${name}` : "Yeni triaj kaydı";
+  $("#drawerSub").textContent = edit
+    ? "Yanlış girilen değeri düzeltin. Skor yeniden hesaplanır; eski ve yeni değerler denetim kaydına yazılır. Bekleme süresi ve alan değişmez."
+    : "Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.";
+  $("#triageForm .presets").hidden = edit;
+  $("#triageForm").elements.alan.disabled = edit;
+  $("#saveBtn").textContent = edit ? "Düzeltmeyi kaydet" : "Kaydet ve kuyruğa ekle";
+}
+async function openEdit(id) {
+  try {
+    const d = await api(`/api/patients/${encodeURIComponent(id)}`);
+    const row = state.rows.find((x) => x.id === id);
+    state.editId = id;
+    $("#triageForm").reset();
+    fillForm(d.kayit);
+    setDrawerMode(true, d.kayit.ad || row?.ad || id);
+    $("#drawer").classList.add("open"); $("#drawerBackdrop").hidden = false; $("#drawer").setAttribute("aria-hidden", "false");
+    schedulePreview();
+  } catch (e) { toast("Kayıt açılamadı: " + e.message); }
+}
+async function saveEdit() {
+  const id = state.editId, rec = formRecord();
+  $("#saveBtn").disabled = true;
+  try {
+    const d = await api(`/api/patients/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(rec) });
+    closeDrawer();
+    toast(d.degisti ? `Kayıt düzeltildi · ${scoreChange(d)}` : "Değişiklik yok; kayıt aynı kaldı");
+    state.selected = id;
+    await loadQueue();
+  } catch (e) { toast("Düzeltme kaydedilemedi: " + e.message); }
+  finally { $("#saveBtn").disabled = false; }
 }
 
 async function doAction(id, eylem, gerekce) {
@@ -381,6 +462,8 @@ function permBlock(m) {
 
 /* ---------------- Yeni triaj çekmecesi ---------------- */
 function openDrawer() {
+  if (state.editId) { state.editId = null; $("#triageForm").reset(); } // düzeltmeden kalan değerler yeni kayda taşınmasın
+  setDrawerMode(false);
   $("#drawer").classList.add("open"); $("#drawerBackdrop").hidden = false; $("#drawer").setAttribute("aria-hidden", "false");
   state.cc = []; renderCcSelected(); schedulePreview();
   setTimeout(() => $("#ccSearch").focus(), 200);
@@ -403,7 +486,7 @@ let previewT = null;
 function schedulePreview() { clearTimeout(previewT); previewT = setTimeout(preview, 250); }
 async function preview() {
   try {
-    const s = await api("/api/score", { method: "POST", body: JSON.stringify(formRecord()) });
+    const s = await api("/api/score" + (state.editId ? "?pid=" + encodeURIComponent(state.editId) : ""), { method: "POST", body: JSON.stringify(formRecord()) });
     const top = s.gerekceler.filter((g) => g.yon === "artiriyor").slice(0, 2).map((g) => g.etiket === "Şikâyet" ? g.deger : `${g.etiket} ${g.deger}`).join(" · ");
     $("#preview").className = "preview" + (s.gizli_risk ? " hidden-risk" : "");
     $("#preview").innerHTML = s.kapsam_disi ? `<span class="muted">${esc(s.kapsam_disi)} Skor gösterilmez.</span>` : `
@@ -439,6 +522,7 @@ function renderCcResults() {
 function addCc(id) { if (!state.cc.includes(id)) state.cc.push(id); $("#ccSearch").value = ""; $("#ccResults").hidden = true; renderCcSelected(); schedulePreview(); }
 
 async function save() {
+  if (state.editId) return saveEdit();
   const rec = formRecord();
   if (!rec.complaints.length && !confirmNoCc()) return;
   $("#saveBtn").disabled = true;
@@ -494,9 +578,14 @@ function renderCard() {
     <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Laboratuvar değerleri modele girmez (triaj anında yok). Yaş 89 üstünde maskeli olduğu için 90 ve üstü tek grup sayılır. Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, ESI 2 düzeyinde dikkat gerektiğini söyler.</div>`;
 }
 
+function auditDetail(a) {
+  if (a.olay === "kayit_duzeltildi")
+    return [...changeLines(a.degisen), scoreChange(a), a.uyari_yeniden_acildi ? "uyarı yeniden açıldı" : "", `model_surum=${a.model_surum}`].filter(Boolean).join(" · ");
+  return Object.entries(a).filter(([k]) => !["zaman", "olay", "hasta"].includes(k)).map(([k, v]) => `${k}=${v}`).join(" · ");
+}
 async function openAudit() {
   const rows = await api("/api/audit?limit=150");
-  $("#auditBody").innerHTML = rows.map((a) => `<tr><td>${esc(a.zaman.replace("T", " "))}</td><td>${esc(a.olay)}</td><td>${esc(a.hasta ?? "")}</td><td class="muted">${esc(Object.entries(a).filter(([k]) => !["zaman", "olay", "hasta"].includes(k)).map(([k, v]) => `${k}=${v}`).join(" · "))}</td></tr>`).join("");
+  $("#auditBody").innerHTML = rows.map((a) => `<tr><td>${esc(a.zaman.replace("T", " "))}</td><td>${esc(a.olay)}</td><td>${esc(a.hasta ?? "")}</td><td class="muted">${esc(auditDetail(a))}</td></tr>`).join("");
   $("#auditBackdrop").hidden = false;
 }
 
@@ -514,7 +603,7 @@ async function init() {
   renderCard();
   await loadQueue();
   tick(); setInterval(tick, 1000);
-  setInterval(() => loadQueue().catch(() => {}), 10000);
+  setInterval(() => loadQueue().then(() => connLost(false)).catch((e) => { if (!e || e.status !== 401) connLost(true); }), 10000);
 
   $("#queueBody").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) select(tr.dataset.id); });
   $$(".area-tab").forEach((b) => b.addEventListener("click", () => { if (!b.disabled) setArea(b.dataset.area); }));
@@ -551,19 +640,58 @@ async function init() {
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeAlerts(); $("#cardBackdrop").hidden = true; $("#auditBackdrop").hidden = true; } });
 }
+// Demo açıkken sunucuya ulaşılamazsa (ör. bilgisayar uykuya geçti) üstte sade bir şerit görünür; bağlantı gelince kalkar.
+function connLost(lost) {
+  state.fails = lost ? state.fails + 1 : 0;
+  let bar = $("#connBar");
+  if (state.fails >= 2 && !bar) {
+    document.body.insertAdjacentHTML("afterbegin", `<div id="connBar" role="status">Model sunucusuna ulaşılamıyor. Ekrandaki liste son alınan durumdur; bağlantı yeniden deneniyor…</div>`);
+  } else if (!state.fails && bar) { bar.remove(); toast("Bağlantı yeniden kuruldu"); }
+}
+
+// Model sunucusu kapalıysa bozuk sayfa yerine: sade bir açıklama ve ekran görüntüleriyle kısa tur.
+const TOUR = [
+  ["kuyruk", "Bekleme kuyruğu", "Sarı alandaki hastalar öncelik düzeyine göre sıralanır. Her satırda öncelik puanı, kritik risk, yatış olasılığı ve bekleme süresi görünür."],
+  ["hasta_detayi", "Hasta ayrıntısı", "Seçilen hastanın riskleri, önceliği belirleyen nedenler ve vital bulguları tek panelde."],
+  ["uyarilar", "Gizli yüksek risk uyarıları", "Sarı alanda bekleyen ama riski yüksek hastalar ayrı bir alanda toplanır. Alan yükseltilir ya da gerekçe seçilerek geçilir."],
+  ["triaj_formu", "Yeni triaj kaydı", "Form doldurulurken skor anında hesaplanır."],
+  ["model_karti", "Model kartı", "Modelin ne tahmin ettiği, ne kadar iyi çalıştığı ve sınırları."],
+];
+function showTour() {
+  const site = !!window.TRIAGE_AUTH_READY; // ekran görüntüleri yalnızca web sitesinde bulunur
+  document.body.insertAdjacentHTML("beforeend", `<div id="tour" role="alert">
+    <div class="tour-in">
+      <div class="tour-head">
+        <div class="tour-badge">Canlı demo şu anda kapalı</div>
+        <h2>Demoyu çalıştıran sunucuya ulaşılamadı</h2>
+        <p>Sorun sizin tarafınızda değil; girişiniz çalışıyor. Model sunucusu kısa süreliğine kapalı olabilir. Bu sayfa sunucuyu yarım dakikada bir yoklar ve sunucu açılınca demoyu kendiliğinden başlatır.${site ? " Beklerken demonun ekranlarına aşağıdan göz atabilirsiniz." : ""}</p>
+        <div class="tour-actions"><button class="btn primary" id="tourRetry">Şimdi yeniden dene</button><a class="btn ghost" href="/">Siteye dön</a><span class="muted" id="tourState"></span></div>
+      </div>
+      ${site ? TOUR.map(([img, t, d], i) => `<figure class="tour-step"><figcaption><span>${i + 1}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></figcaption>
+        <img src="/assets/img/${img}.webp" alt="${esc(t)} ekran görüntüsü" loading="${i ? "lazy" : "eager"}"></figure>`).join("") + `<p class="tour-note">Ekran görüntülerindeki hastaların tümü uydurmadır.</p>` : ""}
+    </div></div>`);
+  const check = async () => {
+    $("#tourState").textContent = "Sunucu yoklanıyor…";
+    try {
+      const r = await fetch("/api/health", { cache: "no-store" });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      if (j && j.durum === "ok") { location.reload(); return; }
+    } catch { /* hâlâ kapalı */ }
+    $("#tourState").textContent = "Sunucu hâlâ kapalı · son deneme " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  };
+  $("#tourRetry").addEventListener("click", check);
+  setInterval(check, 30000);
+}
+
 init().catch((e) => {
-  // Model sunucusu yoksa (ör. site yayında, sunucu henüz kurulmadı) anlaşılır bir mesaj göster.
   if (e && e.status === 401) return; // giriş sayfasına yönlendiriliyor
-  // TypeError: tarayıcı sunucuya hiç bağlanamadı (ağ hatası).
+  // TypeError: tarayıcı sunucuya hiç bağlanamadı (ağ hatası). Yanıt JSON değilse istek model sunucusuna ulaşmamıştır.
   const down = !e || e.noServer || e instanceof TypeError || !e.message;
-  const title = down ? "Demo sunucusu henüz yayında değil" : "Demo başlatılamadı";
-  const text = down
-    ? "Hesabınız ve girişiniz çalışıyor; ancak canlı demoyu çalıştıran model sunucusu şu an kapalı veya henüz kurulmadı. Lütfen daha sonra yeniden deneyin."
-    : "Beklenmeyen bir hata oluştu: " + e.message;
+  if (down) return showTour();
   document.body.insertAdjacentHTML("beforeend", `<div id="startError" role="alert" style="position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.72)">
     <div style="max-width:460px;background:#fff;color:#0f172a;border-radius:14px;padding:28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);font:16px/1.5 system-ui,sans-serif">
-      <h2 style="margin:0 0 10px;font-size:20px">${esc(title)}</h2>
-      <p style="margin:0 0 20px">${esc(text)}</p>
+      <h2 style="margin:0 0 10px;font-size:20px">Demo başlatılamadı</h2>
+      <p style="margin:0 0 20px">${esc("Beklenmeyen bir hata oluştu: " + e.message)}</p>
       <a href="/" style="display:inline-block;margin:0 6px;padding:10px 18px;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none">Siteye dön</a>
       <a href="" onclick="location.reload();return false" style="display:inline-block;margin:0 6px;padding:10px 18px;border-radius:8px;border:1px solid #cbd5e1;color:#0f172a;text-decoration:none">Yeniden dene</a>
     </div></div>`);
