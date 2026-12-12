@@ -26,6 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from triage.features import COMORB_LABELS_TR, COMPLAINTS
+from triage import kurallar
 from triage.model import LEVEL_ORDER, LEVELS, TriageModel
 from triage.synthetic import make_patient, make_queue
 
@@ -37,6 +38,14 @@ REQUIRE_AUTH = os.environ.get("REQUIRE_AUTH", "0") == "1"
 FIREBASE_PROJECT = os.environ.get("FIREBASE_PROJECT", "")
 MAX_SESSIONS = int(os.environ.get("MAX_SESSIONS", "200"))
 SESSION_TTL_S = 2 * 3600
+# Servis akışı benzetimi: demo açık kaldıkça hastalar saatlerce beklemiş görünmesin diye "hekim" sıradaki hastayı alır,
+# yeni hastalar gelir. Kuyruk yaklaşık aynı büyüklükte kalır.
+FLOW_TICK_S = 45            # sarı alanda bir hasta alınır, bir hasta gelir
+FLOW_RANK_EVERY = 3         # her 3 adımda bir kuyruğun başındaki hasta alınır; diğer adımlarda hedefine en yakın olan
+FLOW_YESIL_EVERY = 4        # yeşil alan daha yavaş akar (her 4 adımda bir)
+FLOW_MAX_TICKS = 8          # kimse bakmazken demo durur: geri dönüldüğünde en çok bu kadar adım işletilir
+ALERT_GRACE_MIN = 8         # açık gizli risk uyarısı olan hasta bu süre dolmadan benzetimce alınmaz (kullanıcı karar versin)
+AREA_N = {"sari": 50, "yesil": 14}
 
 app = FastAPI(title="Triaj Öncelik Asistanı", version="0.2.0",
               docs_url=None if REQUIRE_AUTH else "/docs", redoc_url=None, openapi_url=None if REQUIRE_AUTH else "/openapi.json")
@@ -53,6 +62,9 @@ class Session:
         self.rng = random.Random(42)
         self.counter = 0
         self.last_seen = time.time()
+        self.flow_on = True
+        self.flow_ts = time.time()
+        self.flow_n = 0
 
     def log(self, event: str, pid: str | None, **kw):
         self.audit.append({"zaman": datetime.now().isoformat(timespec="seconds"), "olay": event, "hasta": pid,
@@ -124,27 +136,126 @@ def _score_and_store(st: Session, rec: dict, source: str, sc: dict | None = None
     return rec
 
 
+def _apply_rules(st: Session, rec: dict, ts: float, source: str) -> list[str]:
+    """Kural katmanı: kırmızı alan ölçütü karşılanıyorsa hasta doğrudan kırmızı alana alınır, nedeni kayda yazılır."""
+    if rec.get("alan") == "kirmizi":
+        return []
+    nedenler = kurallar.kirmizi_nedenleri(rec)
+    if nedenler:
+        eski = rec.get("alan")
+        rec["alan"], rec["durum"] = "kirmizi", "kirmizi_alanda"
+        rec["kirmizi_ts"], rec["kirmizi_kaynak"], rec["kirmizi_nedenler"] = ts, "kural", nedenler
+        st.log("kural_kirmizi_alan", rec.get("id"), kaynak=source, onceki_alan=eski, nedenler=nedenler)
+    return nedenler
+
+
 def reset_demo(st: Session, n: int = 50, seed: int = 7):
     st.patients.clear()
     now = time.time()
-    recs = make_queue(n, seed=seed, area="sari") + make_queue(14, seed=seed + 1, area="yesil")
-    for rec in recs:
-        if rec["alan"] == "yesil":
-            rec["id"] = rec["id"].replace("S-", "Y-")
+    # Kırmızı alan ölçütünü karşılayan uydurma hastalar sarı/yeşil kuyruğa girmez; yerlerine yenisi üretilir.
+    recs, kirmizi = [], []
+    for area, want, sd in (("sari", n, seed), ("yesil", AREA_N["yesil"], seed + 1)):
+        got, tur = 0, 0
+        while got < want and tur < 8:
+            for rec in make_queue(want, seed=sd + 97 * tur, area=area):
+                if got >= want:
+                    break
+                rec["id"] = f"{'S' if area == 'sari' else 'Y'}-{len(recs) + len(kirmizi) + 1:04d}"
+                (kirmizi if kurallar.kirmizi_nedenleri(rec) else recs).append(rec)
+                got += 0 if kurallar.kirmizi_nedenleri(rec) else 1
+            tur += 1
+    kirmizi = kirmizi[:6]  # kırmızı alanda birkaç örnek yeter
+    kirmizi_ids = {id(r) for r in kirmizi}
+    for rec in recs + kirmizi:
         rec["giris_ts"] = now - rec.pop("bekleme_dk") * 60
         rec["arrival_hour"] = datetime.fromtimestamp(rec["giris_ts"]).hour
         rec["durum"] = "bekliyor"
     rng = random.Random(seed)
-    for rec, sc in zip(recs, st.model.score(recs)):  # toplu skorlama
+    for rec, sc in zip(recs + kirmizi, st.model.score(recs + kirmizi)):  # toplu skorlama
         sc = sc.as_dict()
-        # Gerçekçi başlangıç: işleyen bir serviste çoğu hasta hedef süresi içindedir.
-        # Hedefi aşan bekleme, hastaların yaklaşık yedide biri dışında hedefin içine çekilir.
+        # Gerçekçi başlangıç: işleyen bir serviste hastaların çoğu hedef süresi içindedir.
         target = LEVELS[sc["duzey"]]["hedef_dk"]
         wait = (now - rec["giris_ts"]) / 60
-        if wait > target * 0.9 and rng.random() > 0.15:
-            rec["giris_ts"] = now - rng.uniform(0.1, 0.9) * target * 60
+        if sc["gizli_risk"]:
+            # Gizli riskli hasta az önce kaydedilmiştir: uyarı yeni çıkmıştır, hasta dakikalardır bekliyor değildir.
+            rec["giris_ts"] = now - rng.uniform(0.5, 5) * 60
+        elif wait > target * 0.9:
+            # Birkaç hasta hedefi az farkla aşmış olabilir (gerçekçi), ama kimse saatlerce beklemiş görünmez.
+            rec["giris_ts"] = now - (rng.uniform(1.02, 1.2) if rng.random() < 0.06 else rng.uniform(0.1, 0.9)) * target * 60
         _score_and_store(st, rec, "demo_baslangic", sc)
+        if id(rec) in kirmizi_ids:
+            rec["giris_ts"] = now - rng.uniform(2, 40) * 60
+            _apply_rules(st, rec, rec["giris_ts"], "demo_baslangic")
     st.counter = 1000
+    st.flow_ts, st.flow_n = now, 0
+
+
+def _arrive(st: Session, area: str, ts: float, source: str) -> dict:
+    """Bekleme salonuna yeni bir uydurma hasta gelir (kural katmanından geçer)."""
+    st.counter += 1
+    rec = make_patient(st.rng, st.counter, wait_min=0, area=area)
+    rec.pop("bekleme_dk")
+    rec["id"] = f"{'S' if area == 'sari' else 'Y'}-{st.counter}"
+    rec["giris_ts"] = ts
+    rec["arrival_hour"] = datetime.fromtimestamp(ts).hour
+    rec["durum"] = "bekliyor"
+    _score_and_store(st, rec, source)
+    _apply_rules(st, rec, ts, source)
+    return rec
+
+
+def _rank_key(rec: dict, eff: dict):
+    return (LEVEL_ORDER.index(eff["etkin_duzey"]), -rec["skor"]["oncelik_puani"], -eff["bekleme_dk"])
+
+
+def _flow_tick(st: Session, t: float, secili: str | None):
+    st.flow_n += 1
+    for area in ("sari", "yesil"):
+        if area == "yesil" and st.flow_n % FLOW_YESIL_EVERY:
+            continue
+        waiting = [r for r in st.patients.values() if r["alan"] == area and r["durum"] == "bekliyor"]
+        eff = {r["id"]: _effective(r, t) for r in waiting}
+        # Kullanıcının açtığı hasta ve henüz karar verilmemiş taze uyarılar alınmaz.
+        cand = [r for r in waiting if r["id"] != secili and not (
+            r["skor"]["gizli_risk"] and not r.get("geri_bildirim") and eff[r["id"]]["bekleme_dk"] < ALERT_GRACE_MIN)]
+        if cand:
+            # Hekim sırayla çalışır: bir adımda kuyruğun başındaki (önerilen) hastayı, bir adımda hedef süresine
+            # oranla en uzun beklemiş hastayı alır; hedefi dolmak üzere olan hasta her zaman öne geçer. Böylece
+            # kuyrukta her düzeyden hasta kalır ve bekleme süreleri hedefin içinde tutulur.
+            urgent = [r for r in cand if eff[r["id"]]["kalan_dk"] < 2]
+            if urgent:
+                pick = min(urgent, key=lambda r: eff[r["id"]]["kalan_dk"])
+            elif st.flow_n % FLOW_RANK_EVERY == 0:
+                pick = min(cand, key=lambda r: _rank_key(r, eff[r["id"]]))
+            else:
+                pick = min(cand, key=lambda r: eff[r["id"]]["kalan_dk"] / eff[r["id"]]["hedef_dk"])
+            pick["durum"] = "muayenede"
+            st.log("akis_muayeneye_alindi", pick["id"], duzey=pick["skor"]["duzey"], bekleme_dk=eff[pick["id"]]["bekleme_dk"])
+        if len(waiting) <= AREA_N[area]:
+            _arrive(st, area, t, "akis_gelis")
+    # Muayeneye alınan eski kayıtlar bellekte birikmesin.
+    done = [k for k, r in st.patients.items() if r["durum"] == "muayenede"]
+    for k in done[:-150]:
+        del st.patients[k]
+
+
+def _flow(st: Session, now: float, secili: str | None = None):
+    """Geçen süre kadar akış adımı işletir. Ekran kapalıyken (uzun ara) demo saati durur: hastalar yaşlanmaz."""
+    gap = now - st.flow_ts
+    limit = FLOW_MAX_TICKS * FLOW_TICK_S
+    if gap > limit:
+        shift = gap - limit
+        for r in st.patients.values():
+            r["giris_ts"] += shift
+            if r.get("kirmizi_ts"):
+                r["kirmizi_ts"] += shift
+        st.flow_ts += shift
+    if not st.flow_on:
+        st.flow_ts = now
+        return
+    while now - st.flow_ts >= FLOW_TICK_S:
+        st.flow_ts += FLOW_TICK_S
+        _flow_tick(st, st.flow_ts, secili)
 
 
 def _effective(rec: dict, now: float) -> dict:
@@ -175,6 +286,7 @@ def _public(rec: dict, now: float) -> dict:
         keep["kirmizi_ts"] = rec["kirmizi_ts"]
         keep["kirmizi_dk"] = round((now - rec["kirmizi_ts"]) / 60, 1)
         keep["kirmizi_kaynak"] = rec.get("kirmizi_kaynak")
+        keep["kirmizi_nedenler"] = rec.get("kirmizi_nedenler") or []
     if rec.get("duzeltmeler"):
         keep["duzeltmeler"] = rec["duzeltmeler"]
     return keep
@@ -261,13 +373,15 @@ def meta(_uid: str = Depends(_verify)):
                        "esi_farki": mk["yatis"].get("model_vs_ESI_eslestirilmis_bootstrap")},
             "urun": card.get("urun", {}),
         }
-    return {"sikayetler": groups, "duzeyler": LEVELS, "kronik": COMORB_LABELS_TR, "model": summary, "model_surum": st.model.version}
+    return {"sikayetler": groups, "duzeyler": LEVELS, "kronik": COMORB_LABELS_TR, "model": summary, "model_surum": st.model.version,
+            "kirmizi_olcutleri": kurallar.olcut_listesi()}
 
 
 @app.get("/api/queue")
-def queue(alan: str = "sari", st: Session = Depends(session)):
+def queue(alan: str = "sari", secili: str | None = None, st: Session = Depends(session)):
     now = time.time()
     with _lock:
+        _flow(st, now, secili)
         # Kırmızı alan hastası beklemez: öncelik kuyruğu yoktur, alınan hastalar sırasız listelenir (en yeni üstte).
         active = "kirmizi_alanda" if alan == "kirmizi" else "bekliyor"
         rows = [_public(r, now) for r in st.patients.values() if r["alan"] == alan and r["durum"] == active]
@@ -280,7 +394,7 @@ def queue(alan: str = "sari", st: Session = Depends(session)):
         rows.sort(key=lambda r: (LEVEL_ORDER.index(r["etkin_duzey"]), -r["skor"]["oncelik_puani"], -r["bekleme_dk"]))
         for i, r in enumerate(rows, 1):
             r["sira"] = i
-    return {"hastalar": rows, "alan_sayilari": counts, "sunucu_zamani": now}
+    return {"hastalar": rows, "alan_sayilari": counts, "sunucu_zamani": now, "akis": st.flow_on}
 
 
 @app.post("/api/score")
@@ -289,7 +403,10 @@ def score_preview(t: TriageIn, pid: str | None = None, st: Session = Depends(ses
     old = st.patients.get(pid) if pid else None
     # Kayıt düzeltmesinde önizleme, hastanın kendi geliş saatiyle hesaplanır (kaydedilecek skorla aynı olsun).
     rec["arrival_hour"] = old["arrival_hour"] if old else datetime.now().hour
-    return st.model.score([rec])[0].as_dict()
+    out = st.model.score([rec])[0].as_dict()
+    # Kural katmanı: ölçüt karşılanıyorsa form bunu kayıttan önce gösterir.
+    out["kirmizi_nedenler"] = [] if (old or rec).get("alan") == "kirmizi" else kurallar.kirmizi_nedenleri(rec)
+    return out
 
 
 @app.post("/api/patients")
@@ -305,6 +422,7 @@ def add_patient(t: TriageIn, st: Session = Depends(session)):
         if rec["alan"] == "kirmizi":
             rec["kirmizi_ts"], rec["kirmizi_kaynak"] = rec["giris_ts"], "triaj"
         _score_and_store(st, rec, "triage_formu")
+        _apply_rules(st, rec, rec["giris_ts"], "triage_formu")
         return _public(rec, time.time())
 
 
@@ -373,6 +491,8 @@ def edit_patient(pid: str, t: TriageIn, st: Session = Depends(session)):
         rec.setdefault("duzeltmeler", []).append(entry)
         rec["duzeltmeler"] = rec["duzeltmeler"][-20:]
         st.log("kayit_duzeltildi", pid, degisen=degisen, eski_skor=eski, yeni_skor=yeni, uyari_yeniden_acildi=reopened)
+        if rec["durum"] == "bekliyor":  # düzeltilen değer kırmızı alan ölçütünü karşılıyorsa hasta kırmızıya alınır
+            _apply_rules(st, rec, time.time(), "kayit_duzeltme")
         return {"degisti": True, "degisen": degisen, "eski_skor": eski, "yeni_skor": yeni, "hasta": _public(rec, time.time())}
 
 
@@ -408,15 +528,20 @@ def action(pid: str, a: ActionIn, st: Session = Depends(session)):
 def demo_arrival(st: Session = Depends(session)):
     """Bekleme salonuna yeni bir sentetik hasta gelir (canlı akış simülasyonu)."""
     with _lock:
-        st.counter += 1
-        rec = make_patient(st.rng, st.counter, wait_min=0, area="sari")
-        rec.pop("bekleme_dk")
-        rec["id"] = f"S-{st.counter}"
-        rec["giris_ts"] = time.time()
-        rec["arrival_hour"] = datetime.now().hour
-        rec["durum"] = "bekliyor"
-        _score_and_store(st, rec, "demo_gelis")
-        return _public(rec, time.time())
+        return _public(_arrive(st, "sari", time.time(), "demo_gelis"), time.time())
+
+
+class FlowIn(BaseModel):
+    acik: bool
+
+
+@app.post("/api/demo/flow")
+def demo_flow(f: FlowIn, st: Session = Depends(session)):
+    """Servis akışı benzetimini açar/kapatır (hekim sıradaki hastayı alır, yeni hasta gelir)."""
+    with _lock:
+        st.flow_on, st.flow_ts = f.acik, time.time()
+        st.log("akis_" + ("acildi" if f.acik else "kapatildi"), None)
+    return {"akis": st.flow_on}
 
 
 @app.post("/api/demo/reset")

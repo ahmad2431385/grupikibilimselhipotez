@@ -51,6 +51,11 @@ function fmtWait(min) {
 
 function redSince(r) { return (r.kirmizi_dk ?? 0) + (Date.now() / 1000 + state.serverOffset - state.loadedAt) / 60; }
 
+function redHow(r) {
+  if (r.kirmizi_kaynak === "kural") return "Kırmızı alan ölçütü: " + (r.kirmizi_nedenler || []).join(", ");
+  return r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı";
+}
+
 function liveWait(r) {
   const now = Date.now() / 1000 + state.serverOffset;
   return r.bekleme_dk + (now - state.loadedAt) / 60;
@@ -60,8 +65,10 @@ function liveWait(r) {
 async function loadQueue() {
   const t0 = Date.now() / 1000;
   const area = state.area;
-  const d = await api(`/api/queue?alan=${area}`);
+  // Açık olan hasta bildirilir: servis akışı benzetimi o hastayı muayeneye almaz.
+  const d = await api(`/api/queue?alan=${area}` + (state.selected ? "&secili=" + encodeURIComponent(state.selected) : ""));
   if (area !== state.area) return; // bu sırada sekme değişti; yeni sekmenin yanıtı gelecek
+  if (typeof d.akis === "boolean") $("#liveToggle").checked = d.akis;
   state.serverOffset = d.sunucu_zamani - t0;
   state.loadedAt = t0 + state.serverOffset;
   state.rows = d.hastalar;
@@ -117,7 +124,7 @@ function renderQueue(fresh = new Set()) {
         <td class="c-cc"><div class="chips">${r.complaints.slice(0, 2).map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("")}${extra}</div></td>
         <td class="num risk">${s.kapsam_disi ? "–" : "%" + pctR(s.p_kritik, 1)}</td>
         <td class="num risk">${s.kapsam_disi ? "–" : "%" + pctR(s.p_yatis)}</td>
-        <td>${r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı"}</td>
+        <td>${esc(redHow(r))}</td>
         <td class="wait">${fmtWait(redSince(r))}<small> önce</small></td>
       </tr>`;
     }).join("");
@@ -212,7 +219,7 @@ function renderDetail(r) {
   $("#detail").innerHTML = `
     <div class="d-head">
       <div class="d-title"><div><h2>${esc(r.ad)}</h2><div class="d-sub">${r.age ?? "?"} yaş · ${r.sex === "E" ? "Erkek" : "Kadın"} · ${r.arrival === "ambulans" ? "Ambulansla geldi" : "Ayakta geldi"} · ${esc(r.id)}</div></div>${red ? "" : `<span class="rank">#${r.sira}</span>`}</div>
-      ${red ? `<div class="d-level P1"><i class="dot red"></i><div><div class="t">Kırmızı alanda · ${fmtWait(redSince(r))} önce alındı</div><div class="s">${r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı"} · bu hasta sıra beklemez</div></div></div>` : `<div class="d-level ${r.etkin_duzey}"><span class="lv ${r.etkin_duzey}">${r.etkin_duzey}</span>
+      ${red ? `<div class="d-level P1"><i class="dot red"></i><div><div class="t">Kırmızı alanda · ${fmtWait(redSince(r))} önce alındı</div><div class="s">${esc(redHow(r))} · bu hasta sıra beklemez</div></div></div>` : `<div class="d-level ${r.etkin_duzey}"><span class="lv ${r.etkin_duzey}">${r.etkin_duzey}</span>
         <div><div class="t">${esc(L.ad)} · hedef ${L.hedef_dk} dk içinde</div><div class="s">${esc(L.aciklama)}${r.etkin_duzey !== s.duzey ? ` · Bekleme hedefi aşıldığı için ${s.duzey}'den yükseltildi` : ""}</div></div></div>`}
       <div class="d-sub" style="margin-top:8px" ${red ? "hidden" : ""}>${fmtWait(wait)} bekliyor · öncelik puanı <b>${Math.round(s.oncelik_puani)}</b>/100 · sarı alandaki hastaların yaklaşık %${Math.min(99, Math.round(s.oncelik_puani))}'inden daha öncelikli</div>
     </div>
@@ -345,8 +352,10 @@ async function saveEdit() {
   try {
     const d = await api(`/api/patients/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(rec) });
     closeDrawer();
-    toast(d.degisti ? `Kayıt düzeltildi · ${scoreChange(d)}` : "Değişiklik yok; kayıt aynı kaldı");
-    state.selected = id;
+    const moved = d.hasta.kirmizi_kaynak === "kural" && state.area !== "kirmizi";
+    toast(moved ? `Kayıt düzeltildi · kırmızı alan ölçütü karşılandı (${d.hasta.kirmizi_nedenler.join(", ")}): hasta kırmızı alana alındı`
+      : d.degisti ? `Kayıt düzeltildi · ${scoreChange(d)}` : "Değişiklik yok; kayıt aynı kaldı");
+    if (moved) clearDetail(); else state.selected = id;
     await loadQueue();
   } catch (e) { toast("Düzeltme kaydedilemedi: " + e.message); }
   finally { $("#saveBtn").disabled = false; }
@@ -488,8 +497,10 @@ async function preview() {
   try {
     const s = await api("/api/score" + (state.editId ? "?pid=" + encodeURIComponent(state.editId) : ""), { method: "POST", body: JSON.stringify(formRecord()) });
     const top = s.gerekceler.filter((g) => g.yon === "artiriyor").slice(0, 2).map((g) => g.etiket === "Şikâyet" ? g.deger : `${g.etiket} ${g.deger}`).join(" · ");
-    $("#preview").className = "preview" + (s.gizli_risk ? " hidden-risk" : "");
-    $("#preview").innerHTML = s.kapsam_disi ? `<span class="muted">${esc(s.kapsam_disi)} Skor gösterilmez.</span>` : `
+    const kural = s.kirmizi_nedenler || [];
+    $("#preview").className = "preview" + (s.gizli_risk || kural.length ? " hidden-risk" : "");
+    $("#preview").innerHTML = kural.length ? `<span class="lv P1">Kırmızı</span>
+      <div class="pv-reason" style="text-align:left"><b>Kırmızı alan ölçütü karşılandı:</b> ${esc(kural.join(", "))}<br>Kayıtta hasta doğrudan kırmızı alana alınır; sıra beklemez.</div>` : s.kapsam_disi ? `<span class="muted">${esc(s.kapsam_disi)} Skor gösterilmez.</span>` : `
       <span class="lv ${s.duzey}">${s.duzey}</span>
       <div><div class="pv-lbl">Öncelik</div><div class="pv-num">${Math.round(s.oncelik_puani)}</div></div>
       <div><div class="pv-lbl">Kritik</div><div class="pv-num">%${pctR(s.p_kritik, 1)}</div></div>
@@ -529,7 +540,7 @@ async function save() {
   try {
     const p = await api("/api/patients", { method: "POST", body: JSON.stringify(rec) });
     closeDrawer();
-    toast(p.alan === "kirmizi" ? "Hasta kırmızı alana kaydedildi" : `Kuyruğa eklendi · ${p.etkin_duzey} · sıra ${p.alan === state.area ? "güncellendi" : "diğer alanda"}`);
+    toast(p.kirmizi_kaynak === "kural" ? `Kırmızı alan ölçütü karşılandı (${p.kirmizi_nedenler.join(", ")}): hasta kırmızı alana alındı` : p.alan === "kirmizi" ? "Hasta kırmızı alana kaydedildi" : `Kuyruğa eklendi · ${p.etkin_duzey} · sıra ${p.alan === state.area ? "güncellendi" : "diğer alanda"}`);
     state.selected = p.id;
     await loadQueue();
   } catch (e) { toast("Kaydedilemedi: " + e.message); }
@@ -541,6 +552,11 @@ function confirmNoCc() { toast("Şikâyet seçilmeden kayıt yapıldı; skor dah
 function bar(label, v, max, base) {
   return `<div class="row"><span>${esc(label)}</span><div class="track"><div class="fill ${base ? "base" : ""}" style="width:${(v / max) * 100}%"></div></div><b>${fmtNum(v, 3)}</b></div>`;
 }
+function olcutBlock() {
+  const o = state.meta.kirmizi_olcutleri || [];
+  if (!o.length) return "";
+  return ` <b>Kırmızı alan ölçütleri</b> (biri karşılanırsa hasta kayıt anında kırmızı alana alınır):<ul class="olcut">${o.map((x) => `<li>${esc(x.gerekce)}${x.kaynak ? ` <span class="muted">· ${esc(x.kaynak)}</span>` : ""}</li>`).join("")}</ul>`;
+}
 function renderCard() {
   const m = state.meta.model;
   if (!m || !m.kritik) { $("#cardBody").innerHTML = "<p>Model kartı bulunamadı.</p>"; return; }
@@ -549,6 +565,7 @@ function renderCard() {
   const ci = (c) => (c ? `%95 GA ${fmtNum(c[0])}–${fmtNum(c[1])}` : "");
   $("#cardBody").innerHTML = `
     <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi, ya da gelişten sonraki 24 saat içinde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>. <b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan 5 basamaklı triaj ölçeğidir; ESI 3 yaklaşık olarak sarı alana, ESI 2 bir üst aciliyet seviyesine karşılık gelir.</div>
+    <div class="callout"><b>Alanı kim belirler?</b> Kırmızı, sarı ve yeşil alan kararını model vermez; triaj hemşiresi ve kırmızı alan ölçütleri verir. Model yalnızca aynı alandaki hastaların sırasını önerir ve sarı alanda gözden kaçabilecek yüksek riski “gizli risk” olarak işaretler.${olcutBlock()}</div>
     <div class="metric-grid">
       <div class="mcard"><div class="lbl">Kritik sonuç · AUROC</div><div class="big">${fmtNum(m.kritik.auroc)}</div><div class="sub">${ci(m.kritik.ci)}</div></div>
       <div class="mcard"><div class="lbl">Yatış · AUROC</div><div class="big">${fmtNum(m.yatis.auroc)}</div><div class="sub">${ci(m.yatis.ci)}</div></div>
@@ -630,13 +647,12 @@ async function init() {
   $("#alertsBody").addEventListener("click", onAlertClick);
   $$("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
   $("#resetBtn").addEventListener("click", async () => { await api("/api/demo/reset", { method: "POST" }); state.seen.clear(); state.firstLoad = true; clearDetail(); $("#alertsBody").innerHTML = ""; await loadQueue(); toast("Yeni sentetik kuyruk üretildi"); });
-  $("#liveToggle").addEventListener("change", (e) => {
-    clearInterval(state.liveTimer);
-    if (e.target.checked) {
-      const arrive = async () => { await api("/api/demo/arrival", { method: "POST" }); await loadQueue(); };
-      arrive(); state.liveTimer = setInterval(arrive, 40000);
-      toast("Canlı akış açık: her 40 saniyede yeni hasta");
-    }
+  $("#liveToggle").addEventListener("change", async (e) => {
+    const acik = e.target.checked;
+    try {
+      await api("/api/demo/flow", { method: "POST", body: JSON.stringify({ acik }) });
+      toast(acik ? "Canlı akış açık: hekim sıradaki hastayı alır, yeni hastalar gelir" : "Canlı akış durdu: kuyruk sabit kalır, bekleme süreleri işlemeye devam eder");
+    } catch (err) { e.target.checked = !acik; toast("Hata: " + err.message); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeAlerts(); $("#cardBackdrop").hidden = true; $("#auditBackdrop").hidden = true; } });
 }

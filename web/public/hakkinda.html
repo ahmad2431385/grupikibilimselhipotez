@@ -92,7 +92,7 @@
 
   <h2 id="dogrulama">Nasıl doğrulandı?</h2>
   <ul>
-    <li><b>Hasta bazlı ayrım:</b> eğitim %65, kalibrasyon %10, test %25. Aynı hasta iki tarafa düşmez; test seti yalnızca bir kez açıldı.</li>
+    <li><b>Hasta bazlı ayrım:</b> eğitim %65, kalibrasyon %10, test %25. Aynı hasta iki tarafa düşmez. Ayar seçimi test setine bakılmadan yapıldı; test seti dört sürümün (v1 ile v1.3 arası) her birinde ölçüldü.</li>
     <li><b>Zaman bazlı sınama:</b> 2016'ya kadarki hastalarla eğitilen model, 2018 ve sonrasındaki hastalarda sınandı.</li>
     <li><b>Sızıntı denetimi:</b> geçmiş bilgiler yalnızca triaj anında gerçekten bitmiş olaylardan hesaplanır. Sonuçlar rastgele karıştırıldığında model hiçbir şey öğrenemiyor (AUROC 0,51).</li>
     <li><b>Permütasyon testi:</b> model en çok vital bulgulara ve şikâyete dayanıyor; bu klinik olarak beklenen bir sonuçtur.</li>
@@ -101,6 +101,7 @@
     <tr><th>Ölçüt (test seti)</th><th>Kritik olay</th><th>Yatış</th></tr>
     <tr><td>AUROC, model</td><td><b>0,899</b> (%95 GA 0,896–0,903)</td><td><b>0,862</b> (0,860–0,864)</td></tr>
     <tr><td>AUROC, yalnızca triaj seviyesi (ESI)</td><td>0,797</td><td>0,709</td></tr>
+    <tr><td>Fark, ESI kaydı olan başvurularda (eşleştirilmiş, %95 GA)</td><td>+0,095 (0,090–0,100)</td><td>+0,153 (0,150–0,156)</td></tr>
     <tr><td>AUROC, 2018 ve sonrası</td><td>0,893</td><td>0,862</td></tr>
     <tr><td>Kalibrasyon eğimi (ideal 1)</td><td>0,99</td><td>1,00</td></tr>
     <tr><td>Kadın / erkek AUROC</td><td>0,904 / 0,892</td><td>0,860 / 0,861</td></tr>

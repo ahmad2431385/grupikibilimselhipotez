@@ -1,0 +1,91 @@
+"""Servis akışı benzetimi ve kırmızı alan kural katmanı (app/server.py, triage/kurallar.py)."""
+import time
+
+from test_triage import bundle_dir, client  # noqa: F401  (pytest fixture'ları)
+
+
+def _session(client):
+    import app.server as srv
+    client.get("/api/queue?alan=sari")  # oturumu oluşturur
+    return srv, srv.S.sessions["yerel"]
+
+
+def _waiting(srv, st, t, area="sari"):
+    rows = [r for r in st.patients.values() if r["alan"] == area and r["durum"] == "bekliyor"]
+    return rows, [srv._effective(r, t) for r in rows]
+
+
+def test_flow_keeps_queue_alive_and_within_targets(client):
+    srv, st = _session(client)
+    rows, _ = _waiting(srv, st, st.flow_ts)
+    assert len(rows) == 50
+    # Başlangıçta gizli riskli hasta hedef süresinin (10 dk) içinde olmalı.
+    assert all(e["bekleme_dk"] < 10 for r, e in zip(*_waiting(srv, st, st.flow_ts)) if r["skor"]["gizli_risk"])
+    secili = rows[0]["id"]
+    t = st.flow_ts
+    for _ in range(80):  # 60 dakika
+        t += srv.FLOW_TICK_S
+        srv._flow_tick(st, t, secili)
+    rows, eff = _waiting(srv, st, t)
+    assert 45 <= len(rows) <= 51
+    assert sum(e["sure_asildi"] for r, e in zip(rows, eff) if r["id"] != secili) <= 3
+    assert st.patients[secili]["durum"] == "bekliyor"  # kullanıcının açtığı hasta alınmaz
+    assert 13 <= len(_waiting(srv, st, t, "yesil")[0]) <= 15
+    assert any(a["olay"] == "akis_muayeneye_alindi" for a in st.audit)
+    assert len({r["id"] for r in st.patients.values()}) == len(st.patients)
+
+
+def test_flow_pauses_when_nobody_watches_and_can_be_switched_off(client):
+    srv, st = _session(client)
+    pid = next(r["id"] for r in st.patients.values() if r["alan"] == "yesil")
+    before = srv._effective(st.patients[pid], time.time())["bekleme_dk"]
+    later = time.time() + 3 * 3600  # üç saat sonra geri dönülür
+    srv._flow(st, later, secili=pid)
+    after = srv._effective(st.patients[pid], later)["bekleme_dk"]
+    assert after - before <= srv.FLOW_MAX_TICKS * srv.FLOW_TICK_S / 60 + 0.2  # saat durmuş: en çok 6 dk yaşlanır
+
+    assert client.post("/api/demo/flow", json={"acik": False}).json() == {"akis": False}
+    n = len(st.audit)
+    srv._flow(st, time.time() + 200)
+    assert not any(a["olay"].startswith("akis_muayene") for a in st.audit[n:])
+    assert client.get("/api/queue?alan=sari").json()["akis"] is False
+    assert client.post("/api/demo/flow", json={"acik": True}).json() == {"akis": True}
+
+
+def test_rule_layer_routes_to_red_with_reason(client, monkeypatch):
+    srv, st = _session(client)
+    from triage import kurallar
+    rec = {"age": 60, "sex": "E", "arrival": "ayakta", "alan": "sari", "complaints": ["nefes_darligi"], "temp_c": 36.8,
+           "heart_rate": 96, "resp_rate": 20, "spo2": 80, "sbp": 120, "dbp": 70, "pain": 2}
+    # Ölçüt listesi boşken kural katmanı kimseyi taşımaz.
+    assert kurallar.kirmizi_nedenleri(rec) == []
+    assert client.post("/api/patients", json=rec).json()["alan"] == "sari"
+
+    # Yalnızca bu test için uydurma bir ölçüt (klinik eşik değildir).
+    monkeypatch.setattr(kurallar, "KIRMIZI_OLCUTLERI", [
+        {"alan": "spo2", "islem": "<", "deger": 85, "gerekce": "TEST: SpO₂ 85'in altında", "kaynak": "test"},
+        {"alan": "sok_indeksi", "islem": ">=", "deger": 1.5, "gerekce": "TEST: şok indeksi", "kaynak": "test",
+         "kosul": [{"alan": "age", "islem": ">=", "deger": 18}]},
+    ])
+    assert client.post("/api/score", json=rec).json()["kirmizi_nedenler"] == ["TEST: SpO₂ 85'in altında"]
+    p = client.post("/api/patients", json=rec).json()
+    assert p["alan"] == "kirmizi" and p["kirmizi_kaynak"] == "kural" and p["kirmizi_nedenler"] == ["TEST: SpO₂ 85'in altında"]
+    red = client.get("/api/queue?alan=kirmizi").json()["hastalar"]
+    assert p["id"] in [r["id"] for r in red]
+    assert any(a["olay"] == "kural_kirmizi_alan" and a["hasta"] == p["id"] for a in client.get("/api/audit").json())
+    assert kurallar.kirmizi_nedenleri({"heart_rate": 150, "sbp": 90, "age": 40}) == ["TEST: şok indeksi"]
+    assert kurallar.kirmizi_nedenleri({"heart_rate": 150, "sbp": 90, "age": 12}) == []
+    assert kurallar.kirmizi_nedenleri({"spo2": None}) == []  # girilmemiş değer ölçütü karşılamaz
+    assert client.get("/api/meta").json()["kirmizi_olcutleri"][0]["kaynak"] == "test"
+
+    # Başlangıç senaryosu: ölçütü karşılayan hasta sarı/yeşil kuyrukta beklemez.
+    srv.reset_demo(st, seed=11)
+    for area in ("sari", "yesil"):
+        assert all(not kurallar.kirmizi_nedenleri(r) for r in _waiting(srv, st, time.time(), area)[0])
+    assert len(_waiting(srv, st, time.time())[0]) == 50
+
+    # Kayıt düzeltmesi ölçütü karşılar hale getirirse hasta kırmızıya alınır.
+    pid = _waiting(srv, st, time.time())[0][0]["id"]
+    kayit = client.get(f"/api/patients/{pid}").json()["kayit"]
+    out = client.put(f"/api/patients/{pid}", json={**kayit, "spo2": 79}).json()
+    assert out["hasta"]["alan"] == "kirmizi" and out["hasta"]["kirmizi_kaynak"] == "kural"
