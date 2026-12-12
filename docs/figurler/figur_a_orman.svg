@@ -228,8 +228,8 @@ L 418.176 503.388
 " style="fill: none; stroke: #666666; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_6">
-    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(226.20425 62.132461)">Yalnız triaj seviyesi</text>
-    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(221.277101 71.038711)">(ESI), tüm test: 0,797</text>
+    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(242.440578 62.132461)">Yalnız triaj</text>
+    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(223.31675 70.757461)">seviyesi (ESI): 0,797</text>
    </g>
    <g id="text_7">
     <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(341.890626 62.476406)">Model,</text>
@@ -630,7 +630,7 @@ z
   </g>
   <g id="text_81">
    <text style="font-size: 7.9px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(12.672 39.093891)">Kritik olay: 12 saat içinde yoğun bakım yatışı, acilde kritik ilaç gereksinimi ya da 24 saat içinde ölüm. Test seti 102.248 başvuru.</text>
-   <text style="font-size: 7.9px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(12.672 50.153891)">Noktalı çizgi, triaj seviyesinin (ESI) tek başına tüm test setindeki değeridir.</text>
+   <text style="font-size: 7.9px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(12.672 50.053906)">Noktalı çizgi: triaj seviyesi (ESI) tek başına, ESI kaydı olan başvurularda. Aynı başvurularda model yaklaşık 0,89; fark +0,095 (0,090 ile 0,100).</text>
   </g>
   <g id="text_82">
    <text style="font-size: 7.2px; font-family: 'DejaVu Sans'; fill: #666666" transform="translate(12.672 545.519475)">● Bootstrap güven aralığı (model kartı).   ○ Yaklaşık aralık: Hanley ve McNeil (1982) formülü, toplu sayılardan.</text>

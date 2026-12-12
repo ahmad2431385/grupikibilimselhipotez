@@ -132,29 +132,9 @@ def test_age_feature():
 # ---------- sentetik model paketi ----------
 @pytest.fixture(scope="session")
 def bundle_dir(tmp_path_factory):
-    rng = random.Random(0)
-    recs = [make_patient(rng, i) for i in range(3000)]
-    X = make_features(recs)
-    sev = (np.nan_to_num(X.shock_index, nan=0.7) - 0.7) * 3 + (95 - np.nan_to_num(X.spo2, nan=97)) * 0.15 + X.arrival_ambulance
-    nrng = np.random.default_rng(0)
-    y_k = (sev + nrng.normal(0, 1, len(X)) > 2.2).astype(int)
-    y_a = (sev + nrng.normal(0, 1, len(X)) > 0.6).astype(int)
-    p = dict(objective="binary", verbose=-1, num_leaves=7, min_child_samples=20)
-    models, calib = {}, {}
-    for t, y in (("kritik", y_k), ("yatis", y_a)):
-        m = lgb.train(p, lgb.Dataset(X.values, y), 40)
-        models[t] = m.model_to_string()
-        calib[t] = {"x": [0.0, 1.0], "y": [0.0, 1.0]}
-    q = np.linspace(0, 1, 201)
-    pk = lgb.Booster(model_str=models["kritik"]).predict(X.values)
-    pa = lgb.Booster(model_str=models["yatis"]).predict(X.values)
-    bundle = {"features": FEATURES, "models": models, "calibrators": calib, "version": "test",
-              "thresholds": {"gizli_risk_kritik": float(np.quantile(pk, 0.95)), "gizli_risk_yatis": float(np.quantile(pa, 0.97)),
-                             "oncelik_P2_puan": 75.0, "oncelik_P3_puan": 45.0, "agirlik_kritik": 0.7, "agirlik_yatis": 0.3,
-                             "referans": {}},
-              "reference_quantiles": {"kritik": np.quantile(pk, q).tolist(), "yatis": np.quantile(pa, q).tolist(), "q": q.tolist()}}
+    from triage.demo_bundle import build_demo_bundle
     d = tmp_path_factory.mktemp("model")
-    joblib.dump(bundle, d / "bundle.joblib")
+    build_demo_bundle(d, n=3000, seed=0, version="test")
     return d
 
 
@@ -316,3 +296,18 @@ def test_api_requires_auth_and_isolates_users(client, monkeypatch):
     ids_b = {r["id"] for r in client.get("/api/queue", headers=hb).json()["hastalar"]}
     assert p["id"] in ids_a and p["id"] not in ids_b
     assert client.post(f"/api/patients/{p['id']}/action", json={"eylem": "muayeneye_al"}, headers=hb).status_code == 404
+
+
+# ---------- model kartı tutarlılığı (yalnız toplu sayılar) ----------
+def test_model_card_is_internally_consistent():
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("tutarlilik_kontrolu", root / "scripts" / "tutarlilik_kontrolu.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    kart = json.loads((root / "docs" / "model_card_triage_v1.json").read_text(encoding="utf-8"))
+    kalan = [metin for gecti, metin in mod.kontroller(kart) if not gecti]
+    assert not kalan, kalan

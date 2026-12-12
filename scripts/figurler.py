@@ -7,7 +7,7 @@ hasta verisine ya da model dosyasına ihtiyaç duymaz. Herkes yeniden üretebili
     python scripts/figurler.py
 
 Çıktılar: docs/figurler/figur_a_orman.(png|svg), figur_b_kalibrasyon.(png|svg)
-ve figürlerde çizilen her sayının tablosu: docs/figurler/figur_verisi.csv
+ve figürlerde çizilen her sayının tablosu: docs/figurler/figur_verisi.md
 
 Güven aralıkları hakkında (figürlerin altında da yazar):
 - Dolu işaretler: model kartındaki bootstrap %95 güven aralığı (triage/train.py,
@@ -19,7 +19,6 @@ Güven aralıkları hakkında (figürlerin altında da yazar):
 """
 from __future__ import annotations
 
-import csv
 import json
 import math
 from decimal import ROUND_HALF_UP, Decimal
@@ -156,7 +155,7 @@ def figur_a(kart: dict) -> list[dict]:
 
     ax.axvline(genel, color=MAVI, lw=0.9, ls=(0, (4, 3)), alpha=0.75, zorder=1)
     ax.axvline(esi, color=REFERANS, lw=0.9, ls=(0, (1, 2)), zorder=1)
-    ax.text(esi, -0.55, f"Yalnız triaj seviyesi\n(ESI), tüm test: {tr(esi)}", ha="center", va="bottom",
+    ax.text(esi, -0.55, f"Yalnız triaj\nseviyesi (ESI): {tr(esi)}", ha="center", va="bottom",
             fontsize=7.5, color=IKINCIL, linespacing=1.15)
     ax.text(genel, -0.55, f"Model,\ntüm test: {tr(genel)}", ha="center", va="bottom",
             fontsize=7.5, color=IKINCIL, linespacing=1.15)
@@ -198,7 +197,7 @@ def figur_a(kart: dict) -> list[dict]:
     fig.text(0.02, 0.975, "Figür A. Model kritik olayı bütün alt gruplarda ayırt ediyor; en zor grup ESI 3 (0,813)",
              ha="left", va="top", fontsize=10.5, fontweight="bold")
     fig.text(0.02, 0.945, "Kritik olay: 12 saat içinde yoğun bakım yatışı, acilde kritik ilaç gereksinimi ya da 24 saat içinde ölüm. Test seti 102.248 başvuru.\n"
-             "Noktalı çizgi, triaj seviyesinin (ESI) tek başına tüm test setindeki değeridir.",
+             "Noktalı çizgi: triaj seviyesi (ESI) tek başına, ESI kaydı olan başvurularda. Aynı başvurularda model yaklaşık 0,89; fark +0,095 (0,090 ile 0,100).",
              ha="left", va="top", fontsize=7.9, color=IKINCIL, linespacing=1.4)
     fig.text(0.02, 0.018,
              "● Bootstrap güven aralığı (model kartı).   ○ Yaklaşık aralık: Hanley ve McNeil (1982) formülü, toplu sayılardan.\n"
@@ -277,23 +276,32 @@ def figur_b(kart: dict) -> None:
 
 
 def tablo_yaz(kart: dict, satirlar: list[dict]) -> None:
-    with open(CIKTI / "figur_verisi.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["figur", "grup", "satir", "deger", "alt_95", "ust_95", "n", "olay",
-                    "aralik_yontemi"])
-        for s in satirlar:
-            w.writerow(["A", s["grup"], s["ad"], f"{s['auroc']:.4f}", f"{s['alt']:.4f}",
-                        f"{s['ust']:.4f}", s["n"], s["olay"], s["yontem"]])
-        esi = kart["modeller"]["kritik"]["karsilastirma_auroc"]["yalniz_ESI"]
-        w.writerow(["A", "Referans", "Yalnız triaj seviyesi (ESI)", f"{esi:.4f}", "", "",
-                    kart["modeller"]["kritik"]["test"]["n"],
-                    kart["modeller"]["kritik"]["test"]["olay"], "model kartında aralık yok"])
-        for anahtar, ad in (("kritik", "Kritik olay"), ("yatis", "Hastaneye yatış")):
-            for i, p in enumerate(kart["modeller"][anahtar]["kalibrasyon_egrisi"], 1):
-                alt, ust = wilson(p["gozlenen"], p["n"])
-                w.writerow(["B", ad, f"{i}. onda birlik grup (tahmin {p['tahmin']:.4f})",
-                            f"{p['gozlenen']:.4f}", f"{alt:.4f}", f"{ust:.4f}", p["n"],
-                            round(p["gozlenen"] * p["n"]), "Wilson"])
+    """Figürlerde çizilen her sayıyı okunur bir tabloya yazar (Markdown).
+
+    Depo, hasta verisi yanlışlıkla girmesin diye bütün .csv dosyalarını dışarıda
+    bırakır; bu yüzden tablo .md olarak yazılır.
+    """
+    baslik = ["Figür", "Grup", "Satır", "Değer", "Alt %95", "Üst %95", "Başvuru", "Olay",
+              "Aralık yöntemi"]
+    tablo: list[list] = []
+    for s in satirlar:
+        tablo.append(["A", s["grup"], s["ad"], f"{s['auroc']:.4f}", f"{s['alt']:.4f}",
+                      f"{s['ust']:.4f}", s["n"], s["olay"], s["yontem"]])
+    esi = kart["modeller"]["kritik"]["karsilastirma_auroc"]["yalniz_ESI"]
+    tablo.append(["A", "Referans", "Yalnız triaj seviyesi (ESI), ESI kaydı olan başvurular",
+                  f"{esi:.4f}", "", "", "", "", "model kartında aralık yok"])
+    for anahtar, ad in (("kritik", "Kritik olay"), ("yatis", "Hastaneye yatış")):
+        for i, p in enumerate(kart["modeller"][anahtar]["kalibrasyon_egrisi"], 1):
+            alt, ust = wilson(p["gozlenen"], p["n"])
+            tablo.append(["B", ad, f"{i}. grup (ortalama tahmin {p['tahmin']:.4f})",
+                          f"{p['gozlenen']:.4f}", f"{alt:.4f}", f"{ust:.4f}", p["n"],
+                          round(p["gozlenen"] * p["n"]), "Wilson"])
+    satir_metni = ["# Figürlerde çizilen sayılar", "",
+                   "Bu dosyayı `python scripts/figurler.py` üretir; elle düzenlenmez. "
+                   "Kaynak: `docs/model_card_triage_v1.json`.", "",
+                   "| " + " | ".join(baslik) + " |", "|" + "---|" * len(baslik)]
+    satir_metni += ["| " + " | ".join(str(h) for h in satir) + " |" for satir in tablo]
+    (CIKTI / "figur_verisi.md").write_text("\n".join(satir_metni) + "\n", encoding="utf-8")
 
 
 def main() -> None:

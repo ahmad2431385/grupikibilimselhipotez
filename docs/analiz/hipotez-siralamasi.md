@@ -22,7 +22,7 @@ Eşitlik hipotezinin (ağrı tedavisi) bilimsel sinyali güçlü, ama yaş eklen
 - **Model:** Gradient boosting (HistGradientBoosting). Eşitlik ve düşme analizlerinde lojistik regresyon kullanıldı.
 - **Temizlik:** Vitaller fizyolojik aralıkla filtrelendi, ağrı sayıya çevrildi. Başvuru şikâyetinden en sık 80 terim çıkarıldı. Son 365 gündeki başvuru ve yatış sayısı hesaplandı.
 - **Sızıntı kontrolü:** Evde kullanılan ilaç listesi yatanlarda daha sık doldurulmuş (%83'e karşı %66). Bu yüzden modeller ilaç listesi olmadan tekrar çalıştırıldı (aşağıda "ilaçsız" sütunu).
-- **Betikler:** `analiz/03_pilot_testler.py`, `analiz/04_sizinti_kontrolu.py`
+- **Betikler:** `scripts/pilot_ed/03_pilot_testler.py`, `scripts/pilot_ed/04_sizinti_kontrolu.py`
 
 **Önemli sınırlama:** Bu modülde yaş yok. MIMIC tarihleri her hasta için ayrı kaydırdığından, aynı anda acilde kaç hasta olduğu (kalabalık) hesaplanamaz.
 

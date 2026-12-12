@@ -2,7 +2,9 @@
 
 12 Aralık 2026 · Ahmad
 
-> Bu dosya [canlı plan belgesinin](https://claude.ai/artifact/JPv8fkTkikRLpNLwHvPbvZ) 12 Aralık 2026 tarihli markdown kopyasıdır. Güncel sürüm için belgeye bakın.
+> Bu dosya, model kurulmadan önce yazılan plan belgesinin 12 Aralık 2026 tarihli kopyasıdır. Aslı özel bir çalışma alanında durduğu için
+> dışarıdan açılamaz; içerik buradaki metinle aynıdır, yalnız iki görsel aktarılamadı. Dosya depoya model sonuçlarından sonra eklendi.
+> Planla yapılan arasındaki farklar: [`bilimsel_iz.md`](bilimsel_iz.md), "Plan ve yapılan" bölümü.
 
 ## Özet
 
@@ -149,7 +151,7 @@ Sistem hastanenin kendi sunucusunda çalışmalı ve hasta verisi hastane dış�
 
 Ekranın tek görevi, yoğun bir triage anında hemşirenin 3 saniyede "bu hastada gözden kaçan bir şey var mı?" sorusuna cevap almasıdır. Bu yüzden skor triage formunun içinde, kaydet düğmesinin hemen yanında, tek bir kart olarak durur.
 
-> Görsel (triage ekranı skor kartı taslağı) bu dışa aktarımda yok; [plan belgesinin aslında](https://claude.ai/artifact/JPv8fkTkikRLpNLwHvPbvZ) görülebilir.
+> Görsel (triage ekranı skor kartı taslağı) bu kopyaya aktarılamadı. Ürünün güncel ekranları: [`urun_triage_oncelik.md`](urun_triage_oncelik.md).
 
 Kartın üst kısmı her hastada görünür. Vurgulu uyarı bantı ve iki düğme yalnızca gizli yüksek risk durumunda çıkar.
 
@@ -220,7 +222,7 @@ En ciddi zayıflık, modelin "hastanın neye ihtiyacı var" yerine "bu hastanede
 
 Model yaklaşık 9 ayda Türkiye'de geçmişe dönük doğrulamaya, 15 ayda tek bir acil serviste canlı pilota ulaşabilir. Her faz, bir önceki kapının ölçütü karşılanmadan başlamaz.
 
-> Görsel (yol haritası: 5 faz, 4 kapı) bu dışa aktarımda yok; [plan belgesinin aslında](https://claude.ai/artifact/JPv8fkTkikRLpNLwHvPbvZ) görülebilir.
+> Görsel (yol haritası: 5 faz, 4 kapı) bu kopyaya aktarılamadı. Fazlar: 0 hazırlık, 1 MIMIC modeli, 2 dış doğrulama (MC-MED, NHAMCS), 3 Türkiye uyarlaması, 4 sessiz mod ve canlı pilot.
 
 En uzun ve en belirsiz adım Faz 3'teki etik kurul ve veri erişimi. Bu yüzden pilot hastane görüşmesi Faz 0'da, model daha hazır olmadan başlatılmalı.
 
@@ -235,7 +237,7 @@ En uzun ve en belirsiz adım Faz 3'teki etik kurul ve veri erişimi. Bu yüzden 
 
 ## Kaynaklar
 
-- Proje içi: `analiz/hipotez-siralamasi.md`, `analiz/mimic-iv-ed-veri-taramasi.md`, `analiz/03_pilot_testler.py`, `analiz/04_sizinti_kontrolu.py`
+- Proje içi: `docs/analiz/hipotez-siralamasi.md`, `docs/analiz/mimic-iv-ed-veri-taramasi.md`, `scripts/pilot_ed/03_pilot_testler.py`, `scripts/pilot_ed/04_sizinti_kontrolu.py`
 - Xie F ve ark. MIMIC-IV-ED triage tahmin modelleri benchmark'ı, Sci Data 2022: [makale](https://pmc.ncbi.nlm.nih.gov/articles/PMC9610299)
 - Collins GS ve ark. TRIPOD+AI, BMJ 2024: [makale](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11025451/)
 - MC-MED, PhysioNet: [veri sayfası](https://physionet.org/content/mc-med/1.0.0/)
