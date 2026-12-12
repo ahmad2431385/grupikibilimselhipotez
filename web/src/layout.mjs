@@ -35,17 +35,17 @@ export function footer(path) {
   const url = encodeURIComponent(SITE + path);
   const text = encodeURIComponent(SHARE_TEXT);
   return `<footer><div class="wrap">
-  <div><a class="brand" href="/" style="color:#fff" aria-label="TriAIge ana sayfa">${LOGO}${BRAND}</a>
+  <div><div class="brand" style="color:#fff">${LOGO}${BRAND}</div>
     <p style="margin-top:14px">Acil serviste bekleyen hastaların aciliyetini triaj anındaki bilgilerle sıralayan, açıklanabilir bir klinik karar destek prototipi.</p>
     <p class="share"><span>Paylaş:</span>
       <a href="https://twitter.com/intent/tweet?url=${url}&amp;text=${text}" target="_blank" rel="noopener">X</a>
       <a href="https://www.linkedin.com/sharing/share-offsite/?url=${url}" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://wa.me/?text=${text}%20${url}" target="_blank" rel="noopener">WhatsApp</a>
       <a href="mailto:?subject=${text}&amp;body=${url}">E-posta</a></p></div>
-  <div><h2 class="fh">Ürün</h2><ul><li><a href="/#nasil">Nasıl çalışır</a></li><li><a href="/#ekranlar">Ekranlar</a></li><li><a href="/#sonuclar">Sonuçlar</a></li><li><a href="/hakkinda.html">Ürün hakkında</a></li><li><a href="/demo/">Demo</a></li></ul></div>
-  <div><h2 class="fh">Kaynaklar</h2><ul><li><a href="${REPO}" target="_blank" rel="noopener">Kaynak kod (GitHub)</a></li><li><a href="${DATASET}" target="_blank" rel="noopener">Veri seti: MIMIC-IV-ED (PhysioNet)</a></li></ul>
-    <h2 class="fh" style="margin-top:18px">Yasal</h2><ul><li><a href="/kvkk.html">KVKK aydınlatma metni</a></li><li><a href="/gizlilik.html">Gizlilik politikası</a></li><li><a href="/cerez.html">Çerez politikası</a></li><li><a href="/kosullar.html">Kullanım koşulları</a></li></ul></div>
-  <div><h2 class="fh">İletişim</h2><ul><li>HSV Grup 2</li><li><a href="mailto:triaige@hsvgrup2.com.tr">triaige@hsvgrup2.com.tr</a></li><li><a href="tel:+905518929758">0551 892 97 58</a></li><li><a href="tel:+905511349656">0551 134 96 56</a></li></ul></div>
+  <div><p class="fh">Ürün</p><ul><li><a href="/#nasil">Çalışma adımları</a></li><li><a href="/#ekranlar">Ekran görüntüleri</a></li><li><a href="/#sonuclar">Doğrulama sonuçları</a></li><li><a href="/hakkinda.html">Ürün bilgisi ve yöntem</a></li><li><a href="/demo/">Demo</a></li></ul></div>
+  <div><p class="fh">Kaynaklar</p><ul><li><a href="${REPO}" target="_blank" rel="noopener">Kaynak kod (GitHub)</a></li><li><a href="${DATASET}" target="_blank" rel="noopener">Veri seti: MIMIC-IV-ED (PhysioNet)</a></li></ul>
+    <p class="fh" style="margin-top:18px">Yasal</p><ul><li><a href="/kvkk.html">KVKK aydınlatma metni</a></li><li><a href="/gizlilik.html">Gizlilik politikası</a></li><li><a href="/cerez.html">Çerez politikası</a></li><li><a href="/kosullar.html">Kullanım koşulları</a></li></ul></div>
+  <div><p class="fh">İletişim</p><ul><li>HSV Grup 2</li><li><a href="mailto:triaige@hsvgrup2.com.tr">triaige@hsvgrup2.com.tr</a></li><li><a href="tel:+905518929758">0551 892 97 58</a></li><li><a href="tel:+905511349656">0551 134 96 56</a></li></ul></div>
   <div class="fine">© 2026 TriAIge · Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. Model, PhysioNet üzerinden erişilen MIMIC-IV verisiyle geliştirilmiştir; sitede hiçbir gerçek hasta verisi bulunmaz.</div>
 </div></footer>`;
 }

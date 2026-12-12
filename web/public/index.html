@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TriAIge: Acil servis için triaj öncelik asistanı</title>
-<meta name="description" content="TriAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.">
+<meta name="description" content="TriAIge, acil serviste sarı alanda bekleyen hastaları kritik olay riski ve yatış olasılığına göre sıralayan, gerekçesini gösteren triaj öncelik asistanı.">
 <link rel="icon" href="/assets/favicon.svg">
 <!--head:start-->
 <script>if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))location.replace("https://triaige.hemsefer.com"+location.pathname+location.search+location.hash)</script>
@@ -16,17 +16,17 @@
 <meta property="og:locale" content="tr_TR">
 <meta property="og:url" content="https://triaige.hemsefer.com/">
 <meta property="og:title" content="TriAIge: Acil servis için triaj öncelik asistanı">
-<meta property="og:description" content="TriAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.">
+<meta property="og:description" content="TriAIge, acil serviste sarı alanda bekleyen hastaları kritik olay riski ve yatış olasılığına göre sıralayan, gerekçesini gösteren triaj öncelik asistanı.">
 <meta property="og:image" content="https://triaige.hemsefer.com/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="TriAIge: Acil servis için triaj öncelik asistanı">
-<meta name="twitter:description" content="TriAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.">
+<meta name="twitter:description" content="TriAIge, acil serviste sarı alanda bekleyen hastaları kritik olay riski ve yatış olasılığına göre sıralayan, gerekçesini gösteren triaj öncelik asistanı.">
 <meta name="twitter:image" content="https://triaige.hemsefer.com/assets/og.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TriAIge","alternateName":"Triaj Öncelik Asistanı","applicationCategory":"HealthApplication","operatingSystem":"Web","inLanguage":"tr","url":"https://triaige.hemsefer.com/","image":"https://triaige.hemsefer.com/assets/og.jpg","description":"TriAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.","isAccessibleForFree":true,"codeRepository":"https://github.com/ahmad2431385/grupikibilimselhipotez","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TriAIge","alternateName":"Triaj Öncelik Asistanı","applicationCategory":"HealthApplication","operatingSystem":"Web","inLanguage":"tr","url":"https://triaige.hemsefer.com/","image":"https://triaige.hemsefer.com/assets/og.jpg","description":"TriAIge, acil serviste sarı alanda bekleyen hastaları kritik olay riski ve yatış olasılığına göre sıralayan, gerekçesini gösteren triaj öncelik asistanı.","isAccessibleForFree":true,"codeRepository":"https://github.com/ahmad2431385/grupikibilimselhipotez","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script>
 <!--head:end-->
-<link rel="stylesheet" href="/assets/site.css?v=4fa99c30e1">
+<link rel="stylesheet" href="/assets/site.css?v=f63d954051">
 <script src="/assets/firebase-config.js?v=3066382899"></script>
 <script src="/assets/auth.js?v=05f6453187"></script>
 </head>
@@ -57,7 +57,7 @@
     <p class="lead">TriAIge, acil servis için geliştirilmiş bir triaj öncelik asistanı: sarı alanda bekleyen 50 hastadan hangisine önce bakılmalı sorusunu veriyle yanıtlar.
       Triaj formundaki bilgilerden her hastanın <b>kritik olay riskini</b> ve <b>yatış olasılığını</b> hesaplar, bekleme kuyruğunu canlı olarak sıralar ve gözden kaçabilecek yüksek riskli hastayı nedeniyle birlikte gösterir.</p>
     <div class="cta">
-      <a class="btn primary lg" href="/demo/">Demoyu dene</a>
+      <a class="btn primary lg" href="/demo/">Uydurma hastalarla deneyin</a>
       <a class="btn ghost lg" href="#nasil">Nasıl çalışır?</a>
     </div>
     <p class="cta-note">Ücretsiz<span data-guest hidden> · kayıt olmadan denenebilir</span> · yalnızca uydurma hastalarla çalışır · son karar her zaman klinisyenindir</p>
@@ -84,9 +84,9 @@
       <p>Türkiye'de acil servisler hastaları kırmızı, sarı ve yeşil alanlara ayırır. Sarı alan en kalabalık bölümdür ve içindeki hastaların riski birbirinden çok farklıdır.</p>
     </div>
     <div class="grid3">
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.5 4.5 4.3"/></svg></div><h3>Kalabalık bekleme salonu</h3><p>Sarı alanda aynı anda onlarca hasta bekleyebilir. Muayene sırası çoğu zaman geliş sırasıdır.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3v.2"/></svg></div><h3>Gizli yüksek risk</h3><p>Sarı alandaki hastaların küçük bir kısmı, kırmızı alana yakın risk taşır ama ilk bakışta fark edilmez.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="8"/><path d="M12 8v4.5l3 2M9.5 2.5h5"/></svg></div><h3>Zaman kritik</h3><p>Yoğun bakım ve acil ilaç gerektiren durumların çoğu gelişten sonraki ilk birkaç saatte ortaya çıkar.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.5 4.5 4.3"/></svg></div><p class="kb">Kalabalık bekleme salonu</p><p>Sarı alanda aynı anda onlarca hasta bekleyebilir. Muayene sırası çoğu zaman geliş sırasıdır.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3v.2"/></svg></div><p class="kb">Gizli yüksek risk</p><p>Sarı alandaki hastaların küçük bir kısmı, kırmızı alana yakın risk taşır ama ilk bakışta fark edilmez.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="8"/><path d="M12 8v4.5l3 2M9.5 2.5h5"/></svg></div><p class="kb">Zaman kritik</p><p>Yoğun bakım ve acil ilaç gerektiren durumların çoğu gelişten sonraki ilk birkaç saatte ortaya çıkar.</p></div>
     </div>
   </div>
 </section>
@@ -99,11 +99,11 @@
       <p>Ek muayene, laboratuvar ya da cihaz gerekmez. Dört adımda, saniyeler içinde.</p>
     </div>
     <div class="grid4 steps">
-      <div class="card"><div class="step-n">1</div><h3>Triaj kaydı</h3><p>Şikâyet listeden seçilir, vital bulgular girilir. Yaş, geçmiş başvurular, kronik hastalıklar ve ilaçlar hastane bilgi sisteminden gelir.</p></div>
-      <div class="card"><div class="step-n">2</div><h3>İki risk hesabı</h3><p>Model 12 saat içinde kritik olay riskini ve yatış olasılığını hesaplar. Hesap, siz yazarken anında güncellenir.</p></div>
-      <div class="card"><div class="step-n">3</div><h3>Öncelik düzeyi</h3><p>Her hasta dört düzeyden birine yerleşir ve hedef muayene süresi alır.</p>
+      <div class="card"><div class="step-n">1</div><p class="kb">Triaj kaydı</p><p>Şikâyet listeden seçilir, vital bulgular girilir. Yaş, geçmiş başvurular, kronik hastalıklar ve ilaçlar hastane bilgi sisteminden gelir.</p></div>
+      <div class="card"><div class="step-n">2</div><p class="kb">İki risk hesabı</p><p>Model 12 saat içinde kritik olay riskini ve yatış olasılığını hesaplar. Hesap, siz yazarken anında güncellenir.</p></div>
+      <div class="card"><div class="step-n">3</div><p class="kb">Öncelik düzeyi</p><p>Her hasta dört düzeyden birine yerleşir ve hedef muayene süresi alır.</p>
         <div class="levels"><span class="lv lv1">P1 · 10 dk</span><span class="lv lv2">P2 · 30 dk</span><span class="lv lv3">P3 · 60 dk</span><span class="lv lv4">P4 · 120 dk</span></div></div>
-      <div class="card"><div class="step-n">4</div><h3>Gerekçe ve karar</h3><p>Riski artıran ve azaltan en önemli nedenler sade dille gösterilir. Son kararı her zaman klinisyen verir.</p></div>
+      <div class="card"><div class="step-n">4</div><p class="kb">Gerekçe ve karar</p><p>Riski artıran ve azaltan en önemli nedenler sade dille gösterilir. Son kararı her zaman klinisyen verir.</p></div>
     </div>
   </div>
 </section>
@@ -182,7 +182,7 @@
       </table>
     </div>
     <p class="note">Kritik olay: gelişten sonraki 12 saat içinde yoğun bakım yatışı, damardan tansiyon destek ilacı, entübasyon ya da canlandırma ilacı gerekmesi veya 24 saat içinde ölüm.
-      Sonuçlar tek merkezlidir; Türkiye'de henüz doğrulanmamıştır. Ayrıntılar: <a href="/hakkinda.html">Ürün hakkında</a>.</p>
+      Sonuçlar tek merkezlidir; Türkiye'de henüz doğrulanmamıştır. Ayrıntılar: <a href="/hakkinda.html">yöntem ve sınırlılıklar</a>.</p>
     <p class="note"><b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan beş basamaklı triaj ölçeğidir (1 en acil). Bu sitede “sarı alan” denen grup, o verideki ESI 3 hastalarıdır; ESI 2 ise bir üst aciliyet seviyesidir. Bu eşleşme yaklaşıktır, birebir değildir: model Türkiye'deki kırmızı, sarı, yeşil alan uygulamasıyla henüz sınanmamıştır.</p>
     <div class="sources" id="kaynaklar">
       <h3>Açık kaynaklar</h3>
@@ -203,10 +203,10 @@
       <h2>Güvenlik ve etik</h2>
     </div>
     <div class="grid4">
-      <div class="card"><h3>Karar klinisyenindir</h3><p>Asistan öneri verir. Düşük skor, hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</p></div>
-      <div class="card"><h3>Açıklanabilir</h3><p>Her skorun yanında, riski artıran ve azaltan nedenler gösterilir.</p></div>
-      <div class="card"><h3>Gerçek veri yok</h3><p>Demo yalnızca uydurma hastalarla çalışır. Kişisel sağlık verisi işlenmez.</p></div>
-      <div class="card"><h3>Adil ve denetlenebilir</h3><p>Irk ve sigorta modele girmez. Her öneri ve kullanıcı tepkisi denetim kaydına yazılır.</p></div>
+      <div class="card"><p class="kb">Karar klinisyenindir</p><p>Asistan öneri verir. Düşük skor, hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</p></div>
+      <div class="card"><p class="kb">Açıklanabilir</p><p>Her skorun yanında, riski artıran ve azaltan nedenler gösterilir.</p></div>
+      <div class="card"><p class="kb">Gerçek veri yok</p><p>Demo yalnızca uydurma hastalarla çalışır. Kişisel sağlık verisi işlenmez.</p></div>
+      <div class="card"><p class="kb">Adil ve denetlenebilir</p><p>Irk ve sigorta modele girmez. Her öneri ve kullanıcı tepkisi denetim kaydına yazılır.</p></div>
     </div>
   </div>
 </section>
@@ -223,17 +223,17 @@
 
 <!--footer:start-->
 <footer><div class="wrap">
-  <div><a class="brand" href="/" style="color:#fff" aria-label="TriAIge ana sayfa"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#5B21B6"/><path d="M9 17h4l2-6 3 11 2-5h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">Tri<i>AI</i>ge</span><span class="brand-desc">Triaj Öncelik Asistanı</span></a>
+  <div><div class="brand" style="color:#fff"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#5B21B6"/><path d="M9 17h4l2-6 3 11 2-5h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">Tri<i>AI</i>ge</span><span class="brand-desc">Triaj Öncelik Asistanı</span></div>
     <p style="margin-top:14px">Acil serviste bekleyen hastaların aciliyetini triaj anındaki bilgilerle sıralayan, açıklanabilir bir klinik karar destek prototipi.</p>
     <p class="share"><span>Paylaş:</span>
       <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Ftriaige.hemsefer.com%2F&amp;text=TriAIge%3A%20acil%20servis%20i%C3%A7in%20triaj%20%C3%B6ncelik%20asistan%C4%B1" target="_blank" rel="noopener">X</a>
       <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftriaige.hemsefer.com%2F" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://wa.me/?text=TriAIge%3A%20acil%20servis%20i%C3%A7in%20triaj%20%C3%B6ncelik%20asistan%C4%B1%20https%3A%2F%2Ftriaige.hemsefer.com%2F" target="_blank" rel="noopener">WhatsApp</a>
       <a href="mailto:?subject=TriAIge%3A%20acil%20servis%20i%C3%A7in%20triaj%20%C3%B6ncelik%20asistan%C4%B1&amp;body=https%3A%2F%2Ftriaige.hemsefer.com%2F">E-posta</a></p></div>
-  <div><h2 class="fh">Ürün</h2><ul><li><a href="/#nasil">Nasıl çalışır</a></li><li><a href="/#ekranlar">Ekranlar</a></li><li><a href="/#sonuclar">Sonuçlar</a></li><li><a href="/hakkinda.html">Ürün hakkında</a></li><li><a href="/demo/">Demo</a></li></ul></div>
-  <div><h2 class="fh">Kaynaklar</h2><ul><li><a href="https://github.com/ahmad2431385/grupikibilimselhipotez" target="_blank" rel="noopener">Kaynak kod (GitHub)</a></li><li><a href="https://physionet.org/content/mimic-iv-ed/2.2/" target="_blank" rel="noopener">Veri seti: MIMIC-IV-ED (PhysioNet)</a></li></ul>
-    <h2 class="fh" style="margin-top:18px">Yasal</h2><ul><li><a href="/kvkk.html">KVKK aydınlatma metni</a></li><li><a href="/gizlilik.html">Gizlilik politikası</a></li><li><a href="/cerez.html">Çerez politikası</a></li><li><a href="/kosullar.html">Kullanım koşulları</a></li></ul></div>
-  <div><h2 class="fh">İletişim</h2><ul><li>HSV Grup 2</li><li><a href="mailto:triaige@hsvgrup2.com.tr">triaige@hsvgrup2.com.tr</a></li><li><a href="tel:+905518929758">0551 892 97 58</a></li><li><a href="tel:+905511349656">0551 134 96 56</a></li></ul></div>
+  <div><p class="fh">Ürün</p><ul><li><a href="/#nasil">Çalışma adımları</a></li><li><a href="/#ekranlar">Ekran görüntüleri</a></li><li><a href="/#sonuclar">Doğrulama sonuçları</a></li><li><a href="/hakkinda.html">Ürün bilgisi ve yöntem</a></li><li><a href="/demo/">Demo</a></li></ul></div>
+  <div><p class="fh">Kaynaklar</p><ul><li><a href="https://github.com/ahmad2431385/grupikibilimselhipotez" target="_blank" rel="noopener">Kaynak kod (GitHub)</a></li><li><a href="https://physionet.org/content/mimic-iv-ed/2.2/" target="_blank" rel="noopener">Veri seti: MIMIC-IV-ED (PhysioNet)</a></li></ul>
+    <p class="fh" style="margin-top:18px">Yasal</p><ul><li><a href="/kvkk.html">KVKK aydınlatma metni</a></li><li><a href="/gizlilik.html">Gizlilik politikası</a></li><li><a href="/cerez.html">Çerez politikası</a></li><li><a href="/kosullar.html">Kullanım koşulları</a></li></ul></div>
+  <div><p class="fh">İletişim</p><ul><li>HSV Grup 2</li><li><a href="mailto:triaige@hsvgrup2.com.tr">triaige@hsvgrup2.com.tr</a></li><li><a href="tel:+905518929758">0551 892 97 58</a></li><li><a href="tel:+905511349656">0551 134 96 56</a></li></ul></div>
   <div class="fine">© 2026 TriAIge · Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. Model, PhysioNet üzerinden erişilen MIMIC-IV verisiyle geliştirilmiştir; sitede hiçbir gerçek hasta verisi bulunmaz.</div>
 </div></footer>
 <!--footer:end-->
