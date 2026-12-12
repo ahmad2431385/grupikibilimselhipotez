@@ -1,0 +1,307 @@
+"""Poster ve belgeler için iki figür: (A) orman grafiği, (B) kalibrasyon grafiği.
+
+Yalnızca docs/model_card_triage_v1.json içindeki TOPLU sayıları kullanır;
+hasta verisine ya da model dosyasına ihtiyaç duymaz. Herkes yeniden üretebilir:
+
+    pip install matplotlib
+    python scripts/figurler.py
+
+Çıktılar: docs/figurler/figur_a_orman.(png|svg), figur_b_kalibrasyon.(png|svg)
+ve figürlerde çizilen her sayının tablosu: docs/figurler/figur_verisi.csv
+
+Güven aralıkları hakkında (figürlerin altında da yazar):
+- Dolu işaretler: model kartındaki bootstrap %95 güven aralığı (triage/train.py,
+  boot_ci; başvuru düzeyinde yeniden örnekleme, hasta düzeyinde değil).
+- İçi boş işaretler: model kartında aralık bulunmayan satırlar. Aralık, AUROC ile
+  olay ve olay-dışı sayılarından Hanley ve McNeil (1982) yaklaşık standart hata
+  formülüyle hesaplanmıştır; yaklaşık değerdir.
+- Kalibrasyon noktalarının dikey çizgileri: gözlenen oran için Wilson %95 aralığı.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+KOK = Path(__file__).resolve().parents[1]
+KART = KOK / "docs" / "model_card_triage_v1.json"
+CIKTI = KOK / "docs" / "figurler"
+
+# Renkler: tek seri (mavi) + nötr referanslar. Metin her zaman metin renginde.
+MAVI = "#257de0"
+METIN = "#191919"
+IKINCIL = "#666666"
+IZGARA = "#e4e4e4"
+REFERANS = "#8a8a8a"
+YUZEY = "#ffffff"
+
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 9,
+    "axes.edgecolor": IKINCIL,
+    "axes.labelcolor": METIN,
+    "axes.linewidth": 0.6,
+    "xtick.color": IKINCIL,
+    "ytick.color": IKINCIL,
+    "text.color": METIN,
+    "figure.facecolor": YUZEY,
+    "axes.facecolor": YUZEY,
+    "savefig.facecolor": YUZEY,
+    "svg.fonttype": "none",
+})
+
+
+def tr(x: float, basamak: int = 3) -> str:
+    """Türkçe ondalık virgülüyle sayı. Yarım değerler yukarı yuvarlanır (0,7965 -> 0,797),
+    böylece figür, belgelerdeki yuvarlamayla aynı sayıyı gösterir."""
+    adim = Decimal(1).scaleb(-basamak)
+    return str(Decimal(str(x)).quantize(adim, rounding=ROUND_HALF_UP)).replace(".", ",")
+
+
+def binlik(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
+def hanley_mcneil(auc: float, n_olay: int, n_olaysiz: int) -> tuple[float, float]:
+    """AUROC için yaklaşık %95 güven aralığı (Hanley ve McNeil, 1982)."""
+    q1 = auc / (2 - auc)
+    q2 = 2 * auc * auc / (1 + auc)
+    varyans = (auc * (1 - auc) + (n_olay - 1) * (q1 - auc * auc)
+               + (n_olaysiz - 1) * (q2 - auc * auc)) / (n_olay * n_olaysiz)
+    ss = math.sqrt(varyans)
+    return auc - 1.96 * ss, min(1.0, auc + 1.96 * ss)
+
+
+def wilson(p: float, n: int) -> tuple[float, float]:
+    """Bir oran için Wilson %95 güven aralığı."""
+    z = 1.96
+    payda = 1 + z * z / n
+    merkez = (p + z * z / (2 * n)) / payda
+    yari = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / payda
+    return max(0.0, merkez - yari), min(1.0, merkez + yari)
+
+
+def orman_satirlari(kart: dict) -> list[dict]:
+    k = kart["modeller"]["kritik"]
+    satirlar: list[dict] = []
+
+    def ekle(grup, ad, auc, n, olay, ga=None):
+        if ga is None:
+            alt, ust = hanley_mcneil(auc, olay, n - olay)
+            yontem = "Hanley-McNeil (yaklaşık)"
+        else:
+            alt, ust = ga
+            yontem = "bootstrap"
+        satirlar.append(dict(grup=grup, ad=ad, auroc=auc, alt=alt, ust=ust,
+                             n=n, olay=olay, yontem=yontem))
+
+    t = k["test"]
+    ekle("Genel", "Tüm test seti", t["auroc"], t["n"], t["olay"], t["auroc_ci95"])
+    z = k["zaman_bazli_dogrulama"]["test"]
+    ekle("Genel", "Zamana göre ayrım (≤2016 eğitim, ≥2018 test)", z["auroc"], z["n"], z["olay"])
+    e3 = k["ESI3_test"]
+    ekle("Genel", "Yalnız ESI 3 hastaları (sarı alan)", e3["auroc"], e3["n"], e3["olay"],
+         e3["auroc_ci95"])
+
+    adlar = {
+        "cinsiyet": ("Cinsiyet", {"K": "Kadın", "E": "Erkek"}),
+        "yas": ("Yaş", {"18-44": "18-44", "45-64": "45-64", "65-79": "65-79", "80+": "80 ve üstü"}),
+        "gelis": ("Geliş şekli", {"ayakta": "Ayakta", "ambulans": "Ambulans", "diger": "Diğer"}),
+        "irk": ("Köken (veri setindeki kayıt)", {"Beyaz": "Beyaz", "Siyah": "Siyah",
+                "Hispanik": "Hispanik", "Asyalı": "Asyalı",
+                "Diğer/bilinmiyor": "Diğer ya da bilinmiyor"}),
+        "onceki_basvuru": ("Son bir yılda başvuru", {"yok": "Yok", "var": "Var"}),
+        "ilac_gecmisi": ("İlaç geçmişi kaydı", {"yok": "Yok", "var": "Var"}),
+    }
+    for anahtar, (grup_adi, duzeyler) in adlar.items():
+        for duzey, etiket in duzeyler.items():
+            d = k["alt_gruplar"][anahtar].get(duzey)
+            if not d or d.get("auroc") is None or not isinstance(d.get("n"), int):
+                continue  # <10 hücreler model kartında gizlidir, çizilmez
+            ekle(grup_adi, etiket, d["auroc"], d["n"], d["olay"])
+    return satirlar
+
+
+def figur_a(kart: dict) -> list[dict]:
+    satirlar = orman_satirlari(kart)
+    k = kart["modeller"]["kritik"]
+    esi = k["karsilastirma_auroc"]["yalniz_ESI"]
+    genel = k["test"]["auroc"]
+
+    # Satır yerleşimi: grup başlığı + satırlar, gruplar arasında boşluk.
+    y, konum, basliklar = 0.0, [], []
+    onceki = None
+    for s in satirlar:
+        if s["grup"] != onceki:
+            y += 0.6 if onceki is not None else 0.0
+            basliklar.append((y, s["grup"]))
+            y += 1.0
+            onceki = s["grup"]
+        konum.append(y)
+        y += 1.0
+    toplam = y
+
+    fig = plt.figure(figsize=(8.8, 7.9), dpi=300)
+    ax = fig.add_axes([0.375, 0.115, 0.285, 0.765])
+    ax.set_ylim(toplam - 0.4, -0.9)
+    ax.set_xlim(0.77, 0.97)
+
+    ax.axvline(genel, color=MAVI, lw=0.9, ls=(0, (4, 3)), alpha=0.75, zorder=1)
+    ax.axvline(esi, color=REFERANS, lw=0.9, ls=(0, (1, 2)), zorder=1)
+    ax.text(esi, -0.55, f"Yalnız triaj seviyesi\n(ESI), tüm test: {tr(esi)}", ha="center", va="bottom",
+            fontsize=7.5, color=IKINCIL, linespacing=1.15)
+    ax.text(genel, -0.55, f"Model,\ntüm test: {tr(genel)}", ha="center", va="bottom",
+            fontsize=7.5, color=IKINCIL, linespacing=1.15)
+
+    for s, yy in zip(satirlar, konum):
+        dolu = s["yontem"] == "bootstrap"
+        ax.plot([s["alt"], s["ust"]], [yy, yy], color=MAVI, lw=1.4, solid_capstyle="butt",
+                zorder=2)
+        ax.plot(s["auroc"], yy, marker="o", ms=5.6, mew=1.4, mec=MAVI,
+                mfc=MAVI if dolu else YUZEY, zorder=3)
+
+    ax.set_yticks([])
+    for kenar in ("left", "right", "top"):
+        ax.spines[kenar].set_visible(False)
+    ax.xaxis.grid(True, color=IZGARA, lw=0.6)
+    ax.set_axisbelow(True)
+    ax.set_xticks([0.80, 0.85, 0.90, 0.95])
+    ax.set_xticklabels([tr(v, 2) for v in (0.80, 0.85, 0.90, 0.95)])
+    ax.tick_params(axis="x", length=3, width=0.6)
+    ax.set_xlabel("AUROC (kritik olayı ayırt etme başarısı) ve %95 güven aralığı", fontsize=8.5)
+
+    # Sol sütun: adlar; sağ sütunlar: sayı ve n.
+    donusum = ax.get_yaxis_transform()
+    for yy, grup in basliklar:
+        ax.text(-1.30, yy, grup, transform=donusum, ha="left", va="center",
+                fontsize=8.6, fontweight="bold", clip_on=False)
+    for s, yy in zip(satirlar, konum):
+        ax.text(-1.26, yy, s["ad"], transform=donusum, ha="left", va="center",
+                fontsize=8.2, clip_on=False)
+        ax.text(1.04, yy, f"{tr(s['auroc'])} ({tr(s['alt'])} ile {tr(s['ust'])})",
+                transform=donusum, ha="left", va="center", fontsize=7.8, clip_on=False)
+        ax.text(2.16, yy, f"{binlik(s['olay'])} / {binlik(s['n'])}", transform=donusum,
+                ha="right", va="center", fontsize=7.8, color=IKINCIL, clip_on=False)
+    ax.text(1.04, -0.75, "AUROC (%95 GA)", transform=donusum, ha="left", va="bottom",
+            fontsize=7.8, fontweight="bold", clip_on=False)
+    ax.text(2.16, -0.75, "Kritik olay / başvuru", transform=donusum, ha="right", va="bottom",
+            fontsize=7.8, fontweight="bold", clip_on=False)
+
+    fig.text(0.02, 0.975, "Figür A. Model kritik olayı bütün alt gruplarda ayırt ediyor; en zor grup ESI 3 (0,813)",
+             ha="left", va="top", fontsize=10.5, fontweight="bold")
+    fig.text(0.02, 0.945, "Kritik olay: yoğun bakıma yatış ya da hastanede ölüm. Test seti 102.248 başvuru. Noktalı çizgi, triaj seviyesinin (ESI) tek başına tüm test setindeki değeridir.",
+             ha="left", va="top", fontsize=7.9, color=IKINCIL)
+    fig.text(0.02, 0.018,
+             "● Bootstrap güven aralığı (model kartı).   ○ Yaklaşık aralık: Hanley ve McNeil (1982) formülü, toplu sayılardan.\n"
+             "Kaynak: docs/model_card_triage_v1.json. Yeniden üretim: python scripts/figurler.py",
+             ha="left", va="bottom", fontsize=7.2, color=IKINCIL, linespacing=1.4)
+
+    for uzanti in ("png", "svg"):
+        fig.savefig(CIKTI / f"figur_a_orman.{uzanti}")
+    plt.close(fig)
+    return satirlar
+
+
+def kalibrasyon_paneli(ax, noktalar, baslik, ozet, logaritmik):
+    xs = [p["tahmin"] for p in noktalar]
+    ys = [p["gozlenen"] for p in noktalar]
+    if logaritmik:
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        sinir = (0.0008, 0.8)
+        isaretler = [0.001, 0.01, 0.1, 0.5]
+        etiketler = ["%0,1", "%1", "%10", "%50"]
+    else:
+        sinir = (0.0, 1.0)
+        isaretler = [0, 0.25, 0.5, 0.75, 1.0]
+        etiketler = ["%0", "%25", "%50", "%75", "%100"]
+    ax.plot(sinir, sinir, color=REFERANS, lw=0.9, ls=(0, (4, 3)), zorder=1)
+    for p in noktalar:
+        alt, ust = wilson(p["gozlenen"], p["n"])
+        ax.plot([p["tahmin"]] * 2, [max(alt, sinir[0]), ust], color=MAVI, lw=1.2, zorder=2)
+    ax.plot(xs, ys, ls="none", marker="o", ms=5.6, mfc=MAVI, mec=YUZEY, mew=1.0, zorder=3)
+    ax.set_xlim(*sinir)
+    ax.set_ylim(*sinir)
+    ax.set_xticks(isaretler)
+    ax.set_xticklabels(etiketler)
+    ax.set_yticks(isaretler)
+    ax.set_yticklabels(etiketler)
+    ax.minorticks_off()
+    ax.grid(True, color=IZGARA, lw=0.6)
+    ax.set_axisbelow(True)
+    for kenar in ("right", "top"):
+        ax.spines[kenar].set_visible(False)
+    ax.tick_params(length=3, width=0.6)
+    ax.set_aspect("equal", adjustable="box")
+    ax.set_xlabel("Modelin tahmin ettiği olasılık", fontsize=8.2)
+    ax.set_ylabel("Gözlenen oran", fontsize=8.2)
+    ax.set_title(baslik, fontsize=9.2, fontweight="bold", loc="left", pad=8)
+    ax.text(0.04, 0.96, ozet, transform=ax.transAxes, ha="left", va="top", fontsize=7.8,
+            color=METIN, linespacing=1.45)
+    ax.text(0.97, 0.90 if not logaritmik else 0.93, "kusursuz uyum", transform=ax.transAxes,
+            ha="right", va="top", fontsize=7.4, color=IKINCIL, rotation=45,
+            rotation_mode="anchor")
+
+
+def figur_b(kart: dict) -> None:
+    fig, eksenler = plt.subplots(1, 2, figsize=(7.4, 4.45), dpi=300)
+    fig.subplots_adjust(left=0.085, right=0.985, top=0.775, bottom=0.175, wspace=0.30)
+    for ax, anahtar, baslik, logaritmik in (
+        (eksenler[0], "kritik", "Kritik olay (seyrek sonuç, logaritmik eksen)", True),
+        (eksenler[1], "yatis", "Hastaneye yatış", False),
+    ):
+        m = kart["modeller"][anahtar]
+        t = m["test"]
+        ozet = (f"Kalibrasyon eğimi {tr(t['kalibrasyon_egim'])}\n"
+                f"Beklenen / gözlenen {tr(t['beklenen_gozlenen'])}\n"
+                f"Olay oranı %{tr(100 * t['oran'], 1)}")
+        kalibrasyon_paneli(ax, m["kalibrasyon_egrisi"], baslik, ozet, logaritmik)
+    fig.text(0.02, 0.975, "Figür B. Modelin söylediği olasılık, gerçekte gözlenen oranla örtüşüyor",
+             ha="left", va="top", fontsize=10.5, fontweight="bold")
+    fig.text(0.02, 0.925, "Her nokta, tahmine göre sıralanmış test setinin bir dilimidir (yaklaşık 5 bin ile 15 bin başvuru).\nDikey çizgi: gözlenen oranın Wilson %95 güven aralığı.",
+             ha="left", va="top", fontsize=7.9, color=IKINCIL, linespacing=1.4)
+    fig.text(0.02, 0.025, "Kaynak: docs/model_card_triage_v1.json (test seti, n = 102.248). Yeniden üretim: python scripts/figurler.py",
+             ha="left", va="bottom", fontsize=7.2, color=IKINCIL)
+    for uzanti in ("png", "svg"):
+        fig.savefig(CIKTI / f"figur_b_kalibrasyon.{uzanti}")
+    plt.close(fig)
+
+
+def tablo_yaz(kart: dict, satirlar: list[dict]) -> None:
+    with open(CIKTI / "figur_verisi.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["figur", "grup", "satir", "deger", "alt_95", "ust_95", "n", "olay",
+                    "aralik_yontemi"])
+        for s in satirlar:
+            w.writerow(["A", s["grup"], s["ad"], f"{s['auroc']:.4f}", f"{s['alt']:.4f}",
+                        f"{s['ust']:.4f}", s["n"], s["olay"], s["yontem"]])
+        esi = kart["modeller"]["kritik"]["karsilastirma_auroc"]["yalniz_ESI"]
+        w.writerow(["A", "Referans", "Yalnız triaj seviyesi (ESI)", f"{esi:.4f}", "", "",
+                    kart["modeller"]["kritik"]["test"]["n"],
+                    kart["modeller"]["kritik"]["test"]["olay"], "model kartında aralık yok"])
+        for anahtar, ad in (("kritik", "Kritik olay"), ("yatis", "Hastaneye yatış")):
+            for i, p in enumerate(kart["modeller"][anahtar]["kalibrasyon_egrisi"], 1):
+                alt, ust = wilson(p["gozlenen"], p["n"])
+                w.writerow(["B", ad, f"{i}. onda birlik grup (tahmin {p['tahmin']:.4f})",
+                            f"{p['gozlenen']:.4f}", f"{alt:.4f}", f"{ust:.4f}", p["n"],
+                            round(p["gozlenen"] * p["n"]), "Wilson"])
+
+
+def main() -> None:
+    CIKTI.mkdir(parents=True, exist_ok=True)
+    kart = json.loads(KART.read_text(encoding="utf-8"))
+    satirlar = figur_a(kart)
+    figur_b(kart)
+    tablo_yaz(kart, satirlar)
+    print(f"Yazıldı: {CIKTI}")
+
+
+if __name__ == "__main__":
+    main()
