@@ -1,9 +1,10 @@
 """Önceki tanılardan kronik hastalık yükü (triaj anında HBYS'de bilinen geçmiş).
 
-Kaynaklar (yalnızca bu başvurudan ÖNCE zamanlanabilen kayıtlar; sızıntı yok):
-  1) Önceki acil başvurularının taburculuk tanıları (ed/diagnosis + edstays.intime)
-  2) Önceki hastane yatışlarının tanıları (hosp/diagnoses_icd). Yatış zamanı, o yatışa bağlı acil başvurusunun
-     veya YBÜ yatışının zamanından alınır. Zamanı bilinemeyen yatışlar (admissions tablosu olmadan) kullanılmaz.
+Kaynaklar (yalnızca bu başvurudan ÖNCE kesinleşmiş kayıtlar; sızıntı yok):
+  1) Önceki acil başvurularının taburculuk tanıları: tanı, o başvurunun ÇIKIŞ saatinde (edstays.outtime) bilinir sayılır.
+  2) Önceki hastane yatışlarının tanıları (hosp/diagnoses_icd): tanı kodları taburculukta girildiği için yatışın
+     TABURCULUK saatinde (admissions.dischtime) bilinir sayılır. admissions yoksa yedek olarak bağlı acil başvurusu /
+     YBÜ giriş saati kullanılır (daha az kapsayıcı).
 ICD-9 ve ICD-10 kodları aynı gruplara eşlenir (Elixhauser/Charlson'dan sadeleştirilmiş).
 """
 from __future__ import annotations
@@ -45,14 +46,20 @@ def flag_codes(codes: pd.Series, versions: pd.Series) -> pd.DataFrame:
 
 
 def prior_comorbidity(stays: pd.DataFrame, ed_dx: pd.DataFrame, hosp_dx: pd.DataFrame | None,
-                      icustays: pd.DataFrame | None) -> pd.DataFrame:
-    """stays: stay_id, subject_id, hadm_id, intime. Dönüş: stay_id indeksli dx_* (0/1) + dx_grup_sayisi + dx_gecmis_var."""
-    st = stays[["stay_id", "subject_id", "hadm_id", "intime"]].copy()
+                      icustays: pd.DataFrame | None, admissions: pd.DataFrame | None = None) -> pd.DataFrame:
+    """stays: stay_id, subject_id, hadm_id, intime[, outtime]. Dönüş: stay_id indeksli dx_* (0/1) + dx_grup_sayisi + dx_gecmis_var."""
+    cols = ["stay_id", "subject_id", "hadm_id", "intime"] + (["outtime"] if "outtime" in stays else [])
+    st = stays[cols].copy()
     st["intime"] = pd.to_datetime(st.intime)
+    st["outtime"] = pd.to_datetime(st.outtime) if "outtime" in st else st.intime
     ev = []
-    e = ed_dx.merge(st[["stay_id", "subject_id", "intime"]], on=["stay_id", "subject_id"])
-    ev.append(pd.concat([e[["subject_id", "intime"]].rename(columns={"intime": "t"}), flag_codes(e.icd_code, e.icd_version)], axis=1))
-    if hosp_dx is not None:
+    e = ed_dx.merge(st[["stay_id", "subject_id", "outtime"]], on=["stay_id", "subject_id"])
+    ev.append(pd.concat([e[["subject_id", "outtime"]].rename(columns={"outtime": "t"}), flag_codes(e.icd_code, e.icd_version)], axis=1))
+    if hosp_dx is not None and admissions is not None:
+        ht = admissions.assign(t=pd.to_datetime(admissions.dischtime)).set_index("hadm_id").t
+        h = hosp_dx.merge(ht, left_on="hadm_id", right_index=True, how="inner")
+        ev.append(pd.concat([h[["subject_id", "t"]], flag_codes(h.icd_code, h.icd_version)], axis=1))
+    elif hosp_dx is not None:
         ht = st.dropna(subset=["hadm_id"]).groupby("hadm_id").intime.min().rename("t")
         if icustays is not None:
             it = icustays.assign(t=pd.to_datetime(icustays.intime)).groupby("hadm_id").t.min()

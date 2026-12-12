@@ -183,10 +183,14 @@ def meta():
             "n_egitim": card.get("n_egitim"), "n_test": card.get("n_test"),
             "kritik": {"auroc": mk["kritik"]["test"]["auroc"], "ci": mk["kritik"]["test"].get("auroc_ci95"),
                        "esi3_auroc": mk["kritik"]["ESI3_test"].get("auroc"), "karsilastirma": mk["kritik"]["karsilastirma_auroc"],
-                       "kalibrasyon_egim": mk["kritik"]["test"]["kalibrasyon_egim"], "oran": mk["kritik"]["test"]["oran"]},
+                       "kalibrasyon_egim": mk["kritik"]["test"]["kalibrasyon_egim"], "oran": mk["kritik"]["test"]["oran"],
+                       "zaman": mk["kritik"].get("zaman_bazli_dogrulama"), "permutasyon": mk["kritik"].get("permutasyon_onemi"),
+                       "esi_farki": mk["kritik"].get("model_vs_ESI_eslestirilmis_bootstrap")},
             "yatis": {"auroc": mk["yatis"]["test"]["auroc"], "ci": mk["yatis"]["test"].get("auroc_ci95"),
                       "esi3_auroc": mk["yatis"]["ESI3_test"].get("auroc"), "karsilastirma": mk["yatis"]["karsilastirma_auroc"],
-                      "kalibrasyon_egim": mk["yatis"]["test"]["kalibrasyon_egim"], "oran": mk["yatis"]["test"]["oran"]},
+                      "kalibrasyon_egim": mk["yatis"]["test"]["kalibrasyon_egim"], "oran": mk["yatis"]["test"]["oran"],
+                       "zaman": mk["yatis"].get("zaman_bazli_dogrulama"), "permutasyon": mk["yatis"].get("permutasyon_onemi"),
+                       "esi_farki": mk["yatis"].get("model_vs_ESI_eslestirilmis_bootstrap")},
             "urun": card.get("urun", {}),
         }
     return {"sikayetler": groups, "duzeyler": LEVELS, "kronik": COMORB_LABELS_TR, "model": summary, "model_surum": st.model.version}

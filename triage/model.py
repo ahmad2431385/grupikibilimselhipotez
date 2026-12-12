@@ -66,6 +66,7 @@ def _fmt_value(feat: str, v: float, rec: dict) -> str:
         "prior_admits_365": lambda x: f"{x:.0f}", "prior_critical_365": lambda x: f"{x:.0f}",
         "days_since_last_visit": lambda x: f"{x:.0f} gün", "med_count": lambda x: f"{x:.0f}",
         "n_missing_vitals": lambda x: f"{x:.0f}", "dx_grup_sayisi": lambda x: f"{x:.0f}",
+        "age": lambda x: "90+" if x >= 90 else f"{x:.0f}",
     }.get(feat)
     if f:
         return f(v)
@@ -89,6 +90,7 @@ class TriageModel:
         self.calib = {k: (np.asarray(v["x"]), np.asarray(v["y"])) for k, v in b["calibrators"].items()}
         self.thr = b["thresholds"]
         self.refq = b["reference_quantiles"]
+        self.recal_sari = b.get("recalibration_sari")
 
     # --- olasılıklar ---
     def _prob(self, tgt: str, X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -142,10 +144,20 @@ class TriageModel:
         return out
 
     def score(self, records: list[dict]) -> list[Scored]:
+        if len(records) == 0:
+            return []
         X = make_features(records)
         pk, ck = self._prob("kritik", X.values)
         pa, ca = self._prob("yatis", X.values)
         pr = self.priority_score(pk, pa)
+        # Ekranda gösterilen olasılık: sarı alan hastasında sarı alana özgü kalibrasyon (sıralama/düzey genel olasılıkla)
+        pk_show, pa_show = pk.copy(), pa.copy()
+        if self.recal_sari:
+            sari = np.array([r.get("alan", "sari") == "sari" for r in records])
+            for arr, t in ((pk_show, "kritik"), (pa_show, "yatis")):
+                rc = self.recal_sari[t]
+                p = np.clip(arr[sari], 1e-6, 1 - 1e-6)
+                arr[sari] = 1 / (1 + np.exp(-(rc["a"] + rc["b"] * np.log(p / (1 - p)))))
         res = []
         for i, rec in enumerate(records):
             excl = out_of_scope(rec)
@@ -155,9 +167,10 @@ class TriageModel:
                            ("spo2", "SpO₂"), ("sbp", "Tansiyon")]:
                 if np.isnan(X.iloc[i][f]):
                     warn.append(f"{lab} girilmedi veya fizyolojik aralık dışında; skor daha az güvenilir.")
-            if not rec.get("complaints"):
+            cc = rec.get("complaints")
+            if cc is None or len(cc) == 0:
                 warn.append("Şikâyet seçilmedi; skor daha az güvenilir.")
-            res.append(Scored(float(pk[i]), float(pa[i]), float(pr[i]), lvl, bool(hidden),
+            res.append(Scored(float(pk_show[i]), float(pa_show[i]), float(pr[i]), lvl, bool(hidden),
                               self._reasons(ck[i], ca[i], X.iloc[i], rec), warn, excl))
         return res
 

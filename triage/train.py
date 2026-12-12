@@ -164,12 +164,111 @@ def queue_simulation(y_k, y_a, score, n_queues=3000, size=50, seed=SEED):
     }
 
 
+FEATURE_BLOCKS = {
+    "vitaller": ["temp_c", "heart_rate", "resp_rate", "spo2", "sbp", "dbp", "shock_index", "pulse_pressure", "map",
+                 "spo2_lt92", "n_missing_vitals", "fever", "hypothermia", "tachypnea"],
+    "agri": ["pain", "pain_unassessable"],
+    "sikayet": None,  # cc_*
+    "yas": ["age"],
+    "cinsiyet_gelis_saat": ["male", "arrival_ambulance", "arrival_other", "hour_sin", "hour_cos", "night"],
+    "basvuru_yatis_gecmisi": ["prior_visits_365", "prior_visits_30", "prior_admits_365", "prior_critical_365",
+                              "days_since_last_visit"],
+    "ilac_gecmisi": None,  # med_*
+    "kronik_hastalik": None,  # dx_*
+}
+
+
+def _block_cols(name: str, feats: list[str]) -> list[int]:
+    pref = {"sikayet": "cc_", "ilac_gecmisi": "med_", "kronik_hastalik": "dx_"}.get(name)
+    cols = [f for f in feats if f.startswith(pref)] if pref else FEATURE_BLOCKS[name]
+    return [feats.index(c) for c in cols if c in feats]
+
+
+def logit_recalibration(p, y) -> dict:
+    """Alt popülasyon için logistik yeniden kalibrasyon: p' = σ(a + b·logit p). 2 parametre (az olayda kararlı)."""
+    p = np.clip(np.asarray(p), 1e-6, 1 - 1e-6)
+    lr = LogisticRegression(C=1e6, max_iter=1000).fit(np.log(p / (1 - p)).reshape(-1, 1), np.asarray(y))
+    return {"a": float(lr.intercept_[0]), "b": float(lr.coef_[0][0])}
+
+
+def apply_recalibration(p, rc: dict) -> np.ndarray:
+    p = np.clip(np.asarray(p, dtype=float), 1e-6, 1 - 1e-6)
+    return 1 / (1 + np.exp(-(rc["a"] + rc["b"] * np.log(p / (1 - p)))))
+
+
+def permutation_importance(predict, X: np.ndarray, y: np.ndarray, feats: list[str], repeats=5, seed=SEED) -> dict:
+    """Blok permütasyon önemi: bir özellik bloğunun satırları BİRLİKTE karıştırılır (blok içi ilişki korunur,
+    hedefle bağ koparılır). Değer = AUROC düşüşü (ortalama ± SS). Modelin hangi bilgiye dayandığını SHAP'tan
+    bağımsız doğrular."""
+    rng = np.random.default_rng(seed)
+    base = roc_auc_score(y, predict(X))
+    out = {"temel_auroc": round(float(base), 4)}
+    for name in FEATURE_BLOCKS:
+        idx = _block_cols(name, feats)
+        if not idx:
+            continue
+        drops = []
+        for _ in range(repeats):
+            Xp = X.copy()
+            perm = rng.permutation(len(X))
+            Xp[:, idx] = X[perm][:, idx]
+            drops.append(base - roc_auc_score(y, predict(Xp)))
+        out[name] = {"auroc_dususu": round(float(np.mean(drops)), 4), "ss": round(float(np.std(drops)), 4)}
+    return out
+
+
+def paired_delta_ci(y, p_a, p_b, n=500, seed=SEED) -> dict:
+    """Aynı bootstrap örneklemlerinde AUROC(a) − AUROC(b); %95 GA ve farkın ≤0 olduğu örneklem oranı."""
+    rng = np.random.default_rng(seed)
+    y, p_a, p_b = map(np.asarray, (y, p_a, p_b))
+    d = []
+    for _ in range(n):
+        i = rng.integers(0, len(y), len(y))
+        if y[i].min() == y[i].max():
+            continue
+        d.append(roc_auc_score(y[i], p_a[i]) - roc_auc_score(y[i], p_b[i]))
+    d = np.array(d)
+    return {"fark": round(float(roc_auc_score(y, p_a) - roc_auc_score(y, p_b)), 4),
+            "ga95": [round(float(np.quantile(d, 0.025)), 4), round(float(np.quantile(d, 0.975)), 4)],
+            "fark_le_0_orani": round(float((d <= 0).mean()), 4)}
+
+
+def temporal_validation(df: pd.DataFrame, X: pd.DataFrame, params: dict, tgt: str, cut_train=2016, cut_test=2018) -> dict:
+    """Zaman bazlı dış geçerlilik: tahmini yılı ≤ cut_train olan başvurularla eğit + kalibre et,
+    ≥ cut_test olanlarda test et (arada 1 yıl boşluk: anchor_year_group ±1 yıl belirsizliği).
+    Test dönemine başvurusu olan hastalar eğitimden tamamen çıkarılır (hasta sızıntısı yok)."""
+    if "donem_yil" not in df or df.donem_yil.isna().all():
+        return {"durum": "dönem bilgisi yok"}
+    yr = df.donem_yil.values
+    te = np.where(yr >= cut_test)[0]
+    te_pat = set(df.subject_id.values[te])
+    pool = np.where((yr <= cut_train) & ~df.subject_id.isin(te_pat).values)[0]
+    g = df.subject_id.values[pool]
+    a_, c_ = next(GroupShuffleSplit(1, test_size=0.15, random_state=SEED + 2).split(pool, groups=g))
+    fit_i, cal_i = pool[a_], pool[c_]
+    b_, v_ = next(GroupShuffleSplit(1, test_size=0.12, random_state=SEED + 3).split(fit_i, groups=df.subject_id.values[fit_i]))
+    itr, iva = fit_i[b_], fit_i[v_]
+    y = df[tgt].values
+    m = fit_lgb(X.values[itr], y[itr], X.values[iva], y[iva], params)
+    cal = Calibrator(m.predict(X.values[cal_i], num_iteration=m.best_iteration), y[cal_i])
+    p = cal(m.predict(X.values[te], num_iteration=m.best_iteration))
+    res = {"egitim_donemi": f"≤{cut_train}", "test_donemi": f"≥{cut_test}", "n_egitim": int(len(fit_i)),
+           "n_test": int(len(te)), "test": metrics(y[te], p)}
+    esi = df.esi.values[te]
+    hv = ~np.isnan(esi)
+    res["yalniz_ESI_auroc"] = round(float(roc_auc_score(y[te][hv], -esi[hv])), 4)
+    e3 = esi == 3
+    res["ESI3_auroc"] = round(float(roc_auc_score(y[te][e3], p[e3])), 4)
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("models/triage_v1"))
     ap.add_argument("--boot", type=int, default=1000)
     ap.add_argument("--quick", action="store_true", help="tek parametre seti, bootstrap yok (test için)")
+    ap.add_argument("--version", default="triage_v1")
     a = ap.parse_args()
     t0 = time.time()
     a.out.mkdir(parents=True, exist_ok=True)
@@ -185,10 +284,10 @@ def main() -> None:
     itr, iva = tr[itr], tr[iva]
 
     grid = PARAM_GRID[:1] if a.quick else PARAM_GRID
-    card: dict = {"surum": "triage_v1", "egitim_tarihi": time.strftime("%Y-%m-%d"),
+    card: dict = {"surum": a.version, "egitim_tarihi": time.strftime("%Y-%m-%d"),
                   "veri": "MIMIC-IV-ED v2.2", "n_egitim": int(len(tr)), "n_kalibrasyon": int(len(cal)),
                   "n_test": int(len(te)), "ozellikler": FEATURES, "modeller": {}}
-    bundle: dict = {"features": FEATURES, "models": {}, "calibrators": {}, "version": "triage_v1"}
+    bundle: dict = {"features": FEATURES, "models": {}, "calibrators": {}, "version": a.version}
     preds_test: dict[str, np.ndarray] = {}
     preds_cal: dict[str, np.ndarray] = {}
 
@@ -258,6 +357,8 @@ def main() -> None:
                 lambda r: "Beyaz" if "WHITE" in r else "Siyah" if "BLACK" in r else "Hispanik" if ("HISPANIC" in r or "LATINO" in r)
                 else "Asyalı" if "ASIAN" in r else "Diğer/bilinmiyor").values,
             "ilac_gecmisi": np.where(dte.med_count.notna(), "var", "yok"),
+            "yas": pd.cut(dte.age, [0, 44, 64, 79, 200], labels=["18-44", "45-64", "65-79", "80+"]).astype(str).values
+            if "age" in dte else np.array(["bilinmiyor"] * len(dte)),
             "onceki_basvuru": np.where(dte.prior_visits_365 > 0, "var", "yok"),
         }
         for gname, gv in groups.items():
@@ -267,6 +368,15 @@ def main() -> None:
         contrib = m.predict(X.values[te][:20000], pred_contrib=True)[:, :-1]
         imp = pd.Series(np.abs(contrib).mean(0), index=FEATURES).sort_values(ascending=False)
         entry["ozellik_onemi_shap"] = {k: round(float(v), 4) for k, v in imp.head(20).items()}
+        # blok permütasyon önemi (test alt örneklemi) ve ESI'ye karşı eşleştirilmiş bootstrap farkı
+        sub_i = np.random.default_rng(SEED).choice(len(te), min(60000, len(te)), replace=False)
+        entry["permutasyon_onemi"] = permutation_importance(
+            lambda Z: m.predict(Z, num_iteration=m.best_iteration), X.values[te][sub_i], yt[sub_i], FEATURES,
+            repeats=2 if a.quick else 5)
+        entry["model_vs_ESI_eslestirilmis_bootstrap"] = paired_delta_ci(
+            yt[has_esi], p_te[has_esi], -esi[te][has_esi], n=50 if a.quick else 500)
+        entry["zaman_bazli_dogrulama"] = temporal_validation(df, X, grid[bi], tgt)
+        print(f"  {tgt}: zaman bazlı {entry['zaman_bazli_dogrulama']}")
         card["modeller"][tgt] = entry
         print(f"  {tgt}: test AUROC {entry['test']['auroc']}, ESI3 {entry['ESI3_test'].get('auroc')}, "
               f"karşılaştırma {entry['karsilastirma_auroc']}")
@@ -308,6 +418,12 @@ def main() -> None:
                   "agirlik_kritik": W_K, "agirlik_yatis": W_A, "referans": ref}
     bundle["thresholds"] = thresholds
     bundle["reference_quantiles"] = ref_q
+    # Sarı alan için GÖSTERİLEN olasılıkların yeniden kalibrasyonu (ESI 3 ≈ sarı alan). Model ESI'yi görmediği için
+    # ESI 3 içinde riski genel kalibrasyona göre fazla tahmin eder. Sıralama, düzeyler ve eşikler GENEL olasılıkla
+    # hesaplanır (yeniden kalibrasyon monoton olduğundan sarı alan içi sıralama değişmez); yalnızca ekranda gösterilen
+    # "%" değerleri bu düzeltmeyi kullanır.
+    bundle["recalibration_sari"] = {"kritik": logit_recalibration(pk_c[e3c], dcal.kritik.values[e3c]),
+                                    "yatis": logit_recalibration(pa_c[e3c], dcal.yatis.values[e3c])}
 
     # ---- test setinde ürün ölçütleri ----
     dte = df.iloc[te]
@@ -354,6 +470,11 @@ def main() -> None:
                     "ESI_1_2": round(float(net_benefit(ya[hv], (esi_t[hv] <= 2).astype(int), pt)), 4),
                     "herkes": round(float(net_benefit(ya[hv], np.ones(hv.sum(), int), pt)), 4)})
     card["urun"]["karar_egrisi_yatis"] = dca
+    card["urun"]["sari_alan_yeniden_kalibrasyon_ESI3_test"] = {
+        t: {"once": {k: metrics(dte[t].values[e3], pp[e3])[k] for k in ("beklenen_gozlenen", "kalibrasyon_egim")},
+            "sonra": {k: metrics(dte[t].values[e3], apply_recalibration(pp[e3], bundle["recalibration_sari"][t]))[k]
+                      for k in ("beklenen_gozlenen", "kalibrasyon_egim", "auroc")}}
+        for t, pp in (("kritik", pk), ("yatis", pa))}
     # sızıntı testi: etiketi karıştırılmış veride AUROC ~0,5 olmalı
     card["sizinti_testi_karisik_etiket_auroc"] = shuffled_label_auc(X.values, df.kritik.values, tr, te)
     card["sure_sn"] = round(time.time() - t0, 1)

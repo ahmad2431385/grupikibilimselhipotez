@@ -161,7 +161,7 @@ function renderDetail(r) {
       <h3>Risk</h3>
       <div class="tiles">
         <div class="tile"><div class="lbl">Kritik sonuç riski</div><div class="big">%${pct(s.p_kritik, 1)}</div>
-          <div class="freq">Benzer 100 hastadan yaklaşık <b>${k100 < 1 ? "1'den az" : k100}</b> hastada 12 saat içinde yoğun bakım, vazopresör, entübasyon veya resüsitasyon gerekti.</div>
+          <div class="freq">Benzer 100 hastadan yaklaşık <b>${k100 < 1 ? "1'den az" : k100}</b> hastada yoğun bakım (12 sa), vazopresör, entübasyon, resüsitasyon gerekti ya da hasta 24 saat içinde öldü.</div>
           <div class="cmp">Sarı alan ortalaması %${pct(ref.kritik_ESI3_ort || 0, 1)} · ESI 2 ortalaması %${pct(ref.kritik_ESI2_ort || 0, 1)}</div></div>
         <div class="tile"><div class="lbl">Yatış olasılığı</div><div class="big">%${pct(s.p_yatis)}</div>
           <div class="freq">Benzer 10 hastadan <b>${y10}</b>'${y10 === 1 ? "i" : "u"} yatırıldı veya sevk edildi.</div>${pictos(y10)}
@@ -192,7 +192,7 @@ function renderDetail(r) {
       <div class="chips" style="max-width:none;margin-bottom:10px">${r.complaints.map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("") || '<span class="muted">Seçilmedi</span>'}</div>
       <div class="kv">
         <span>Son 12 ayda acil başvuru</span><span>${r.prior_visits_365 ?? 0}</span>
-        <span>Son 12 ayda yatış</span><span>${r.prior_admits_365 ?? 0}</span>
+        <span>Son 12 ayda hastane yatışı</span><span>${r.prior_admits_365 ?? 0}</span>
         <span>Son 30 günde başvuru</span><span>${r.prior_visits_30 ?? 0}</span>
         <span>Önceki tanılar</span><span>${r.onceki_tanilar?.length ? esc(r.onceki_tanilar.join(", ")) : "kayıt yok"}</span>
         <span>Kullandığı ilaçlar</span><span>${r.med_count == null ? "bilinmiyor" : `${r.med_count} ilaç${meds.length ? " · " + meds.join(", ") : ""}`}</span>
@@ -203,7 +203,7 @@ function renderDetail(r) {
       <button class="btn ghost" data-act="alan_yukselt">Alanı yükselt</button>
       ${s.gizli_risk && !r.geri_bildirim ? `<button class="btn ghost" data-act="gec_ac">Uyarıyı geç…</button>` : ""}
     </div>
-    <div class="note">Model ${esc(state.meta.model_surum)} · Gerekçeler SHAP katkılarından üretilir; nedensellik ifade etmez. Yaş bu sürümde modele girmez (MIMIC-IV-ED'de yok).</div>`;
+    <div class="note">Model ${esc(state.meta.model_surum)} · Gerekçeler SHAP katkılarından üretilir; nedensellik ifade etmez.</div>`;
   $("#toggleDown")?.addEventListener("click", (e) => { $("#downList").hidden = !$("#downList").hidden; e.target.remove(); });
   $$("#detail [data-act]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.act === "gec_ac") return openAlert(r);
@@ -229,13 +229,34 @@ function showNextAlert() {
 function openAlert(r) {
   alertFor = r;
   const s = r.skor;
-  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama ESI 2 hastaları kadar riskli görünüyor: kritik sonuç riski <b>%${pct(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pct(s.p_yatis)}</b>.`;
+  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama risk profili ESI 2 hastalarına benziyor: kritik sonuç riski <b>%${pct(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pct(s.p_yatis)}</b>.`;
   $("#alertReasons").innerHTML = s.gerekceler.filter((g) => g.yon === "artiriyor").map((g) =>
     `<li class="up"><span class="arrow">▲</span>${esc(g.etiket === "Şikâyet" ? "Şikâyet: " + g.deger : g.etiket)}<span class="val">${g.etiket === "Şikâyet" ? "" : esc(g.deger)}</span></li>`).join("");
   $("#alertReason").value = "";
   $("#alertBackdrop").hidden = false;
 }
 function closeAlert() { $("#alertBackdrop").hidden = true; alertFor = null; setTimeout(showNextAlert, 300); }
+
+const BLOK_TR = { vitaller: "Vital bulgular", agri: "Ağrı", sikayet: "Başvuru şikâyeti", yas: "Yaş", cinsiyet_gelis_saat: "Cinsiyet, geliş şekli, saat",
+  basvuru_yatis_gecmisi: "Önceki başvuru / yatış", ilac_gecmisi: "İlaç geçmişi", kronik_hastalik: "Kronik hastalıklar" };
+function zamanBlock(m) {
+  const zk = m.kritik.zaman, zy = m.yatis.zaman;
+  if (!zk || !zk.test) return "";
+  const row = (lbl, z) => `<tr><td>${lbl}</td><td class="num">${fmtNum(z.test.auroc)}</td><td class="num">${fmtNum(z.yalniz_ESI_auroc)}</td><td class="num">${fmtNum(z.test.kalibrasyon_egim, 2)}</td></tr>`;
+  return `<h3 class="card-h">Zaman bazlı doğrulama · ${esc(zk.egitim_donemi)} ile eğitildi, ${esc(zk.test_donemi)} yıllarında test edildi</h3>
+    <table class="simple"><thead><tr><th></th><th class="num">Model AUROC</th><th class="num">ESI AUROC</th><th class="num">Kalibrasyon eğimi</th></tr></thead><tbody>
+      ${row("Kritik sonuç", zk)}${row("Yatış", zy)}</tbody></table>
+    <div class="note">Gelecek yıllardaki, modelin hiç görmediği hastalarda ölçüldü. Gerçek kullanımda performansın zamanla korunup korunmadığının en yakın göstergesidir.</div>`;
+}
+function permBlock(m) {
+  const p = m.kritik.permutasyon;
+  if (!p) return "";
+  const rows = Object.entries(p).filter(([k]) => k !== "temel_auroc").sort((a, b) => b[1].auroc_dususu - a[1].auroc_dususu);
+  const mx = Math.max(...rows.map(([, v]) => v.auroc_dususu), 0.001);
+  return `<h3 class="card-h">Model neye dayanıyor? (permütasyon testi, kritik sonuç)</h3>
+    <div class="bars wide">${rows.map(([k, v]) => `<div class="row"><span>${esc(BLOK_TR[k] || k)}</span><div class="track"><div class="fill" style="width:${Math.max(0, v.auroc_dususu) / mx * 100}%"></div></div><b>${v.auroc_dususu < 0.0005 ? "≈0" : "−" + fmtNum(v.auroc_dususu, 3)}</b></div>`).join("")}</div>
+    <div class="note">Her bilgi grubu hastalar arasında karıştırılınca AUROC'nin ne kadar düştüğü. Büyük düşüş, modelin o bilgiye dayandığını gösterir.</div>`;
+}
 
 /* ---------------- Yeni triage çekmecesi ---------------- */
 function openDrawer() {
@@ -322,7 +343,7 @@ function renderCard() {
   $("#cardSub").textContent = `${m.surum} · ${m.veri} · eğitim ${m.n_egitim?.toLocaleString("tr-TR")} başvuru · test ${m.n_test?.toLocaleString("tr-TR")} başvuru (hasta bazlı ayrılmış, modelin hiç görmediği hastalar)`;
   const ci = (c) => (c ? `%95 GA ${fmtNum(c[0])}–${fmtNum(c[1])}` : "");
   $("#cardBody").innerHTML = `
-    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi veya acilde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>.</div>
+    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi, ya da gelişten sonraki 24 saat içinde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>.</div>
     <div class="metric-grid">
       <div class="mcard"><div class="lbl">Kritik sonuç · AUROC</div><div class="big">${fmtNum(m.kritik.auroc)}</div><div class="sub">${ci(m.kritik.ci)}</div></div>
       <div class="mcard"><div class="lbl">Yatış · AUROC</div><div class="big">${fmtNum(m.yatis.auroc)}</div><div class="sub">${ci(m.yatis.ci)}</div></div>
@@ -347,7 +368,9 @@ function renderCard() {
       <tr><td>Kritik hastaların ilk 5'te olma oranı</td><td class="num">%${pct(qs.kritik_hastalarin_ilk5te_olma_orani.model)}</td><td class="num">%${pct(qs.kritik_hastalarin_ilk5te_olma_orani.rastgele)}</td></tr>
       <tr><td>İlk 10 hastada yatış oranı</td><td class="num">%${pct(qs.ilk10_yatis_orani.model)}</td><td class="num">%${pct(qs.ilk10_yatis_orani.rastgele)}</td></tr>
     </tbody></table>
-    <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Yaş, laboratuvar ve hastane mortalitesi henüz yok (MIMIC-IV hosp modülü gerekiyor). Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, ESI 2 düzeyinde dikkat gerektiğini söyler.</div>`;
+    ${zamanBlock(m)}
+    ${permBlock(m)}
+    <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Laboratuvar değerleri modele girmez (triaj anında yok). Yaş 89 üstünde maskeli olduğu için 90 ve üstü tek grup sayılır. Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, ESI 2 düzeyinde dikkat gerektiğini söyler.</div>`;
 }
 
 async function openAudit() {

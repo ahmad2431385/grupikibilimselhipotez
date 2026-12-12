@@ -17,7 +17,9 @@ Kanonik şema (her alan boş olabilir):
     med_count, med_anticoag, med_insulin, med_opioid, med_benzo, med_antihypertensive,
     med_diuretic, med_antiplatelet : int  (triage ÖNCESİ reçete geçmişi; HBYS / e-Reçete)
 
-Yaş: MIMIC-IV-ED modülünde yaş yok. Bu sürüm yaşı KULLANMAZ; hosp modülü eklenince v2'de girer.
+    age                : int 18-90 (90 = 90 ve üstü; MIMIC 89 üstünü maskelediği için modelde 90'da kesilir)
+
+Yaş v1.3'te eklendi (MIMIC-IV hosp/patients). 18 yaş altı kapsam dışıdır (model.out_of_scope).
 """
 from __future__ import annotations
 
@@ -236,7 +238,7 @@ HISTORY_FIELDS = ["prior_visits_365", "prior_visits_30", "prior_admits_365", "pr
 BASE_NUMERIC = ["temp_c", "heart_rate", "resp_rate", "spo2", "sbp", "dbp", "pain"]
 DERIVED = ["shock_index", "pulse_pressure", "map", "spo2_lt92", "n_missing_vitals", "pain_unassessable",
            "fever", "hypothermia", "tachypnea"]
-CONTEXT = ["male", "arrival_ambulance", "arrival_other", "hour_sin", "hour_cos", "night"]
+CONTEXT = ["age", "male", "arrival_ambulance", "arrival_other", "hour_sin", "hour_cos", "night"]
 
 FEATURES: list[str] = (BASE_NUMERIC + DERIVED + CONTEXT + HISTORY_FIELDS + MED_FIELDS + COMORB_FIELDS
                        + [f"cc_{c}" for c in COMPLAINT_IDS] + ["cc_count", "cc_none"])
@@ -248,11 +250,11 @@ FEATURE_LABELS_TR: dict[str, str] = {
     "shock_index": "Şok indeksi", "pulse_pressure": "Nabız basıncı", "map": "Ortalama arter basıncı",
     "spo2_lt92": "SpO₂ < 92", "n_missing_vitals": "Eksik vital sayısı",
     "pain_unassessable": "Ağrı değerlendirilemedi", "fever": "Ateş ≥ 38 °C", "hypothermia": "Hipotermi",
-    "tachypnea": "Takipne", "male": "Cinsiyet", "arrival_ambulance": "Ambulansla geliş",
+    "tachypnea": "Takipne", "age": "Yaş", "male": "Cinsiyet", "arrival_ambulance": "Ambulansla geliş",
     "arrival_other": "Diğer geliş şekli", "hour_sin": "Geliş saati", "hour_cos": "Geliş saati",
     "night": "Gece başvurusu",
     "prior_visits_365": "Son 12 ayda acil başvuru", "prior_visits_30": "Son 30 günde acil başvuru",
-    "prior_admits_365": "Son 12 ayda yatış", "prior_critical_365": "Son 12 ayda kritik olay",
+    "prior_admits_365": "Son 12 ayda hastane yatışı", "prior_critical_365": "Son 12 ayda kritik olay",
     "days_since_last_visit": "Son başvurudan bu yana gün",
     "med_count": "Kullandığı ilaç sayısı", "med_anticoag": "Antikoagülan kullanımı",
     "med_insulin": "İnsülin kullanımı", "med_opioid": "Opioid kullanımı", "med_benzo": "Benzodiazepin kullanımı",
@@ -308,6 +310,8 @@ def make_features(records: pd.DataFrame | list[dict]) -> pd.DataFrame:
     X["hypothermia"] = np.where(X.temp_c.isna(), np.nan, (X.temp_c < 35.5).astype(float))
     X["tachypnea"] = np.where(X.resp_rate.isna(), np.nan, (X.resp_rate >= 22).astype(float))
 
+    age = _num(df, "age")
+    X["age"] = age.where(age.between(18, 120)).clip(upper=90)
     sex = df["sex"] if "sex" in df else pd.Series(None, index=df.index)
     X["male"] = np.where(sex.isna(), np.nan, (sex == "E").astype(float))
     arr = df["arrival"] if "arrival" in df else pd.Series("diger", index=df.index)

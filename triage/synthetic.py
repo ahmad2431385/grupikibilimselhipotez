@@ -40,10 +40,10 @@ def v(**kw):
 SCENARIOS = [
     Scenario("Stabil göğüs ağrısı", 9, ["gogus_agrisi"], (35, 80), v(pain=(5, 2)), 0.25, (1, .3), {"med_antihypertensive": .5, "med_antiplatelet": .4}),
     Scenario("Kardiyak özellikli göğüs ağrısı", 2, ["gogus_agrisi", "gogus_agrisi_kardiyak"], (55, 88), v(heart_rate=(92, 14), pain=(6, 2)), 0.5, (1.5, .4), {"med_antihypertensive": .7, "med_antiplatelet": .6, "med_diuretic": .3}),
-    Scenario("Sepsis tablosu", 1.2, ["ates", "bilinc_degisikligi"], (65, 95), v(temp_c=(38.9, .5), heart_rate=(118, 12), resp_rate=(24, 3), sbp=(96, 12), dbp=(55, 8), spo2=(93, 2), pain=(2, 2)), 0.7, (2, .5), {"med_insulin": .3, "med_diuretic": .3}, unassess=.3),
-    Scenario("Pnömoni", 4, ["ates", "oksuruk", "nefes_darligi"], (50, 92), v(temp_c=(38.4, .5), heart_rate=(102, 12), resp_rate=(22, 3), spo2=(92, 2.5), pain=(2, 2)), 0.45, (1.2, .35)),
-    Scenario("KOAH alevlenmesi", 2, ["koah", "nefes_darligi"], (55, 88), v(resp_rate=(25, 3), spo2=(89, 3), heart_rate=(100, 10), pain=(1, 1.5)), 0.5, (2.5, .45), {"med_diuretic": .3, "med_antihypertensive": .5}),
-    Scenario("Melena / GİS kanama", 1.5, ["melena", "halsizlik"], (50, 90), v(heart_rate=(108, 14), sbp=(104, 14), dbp=(62, 8), pain=(2, 2)), 0.4, (1.5, .4), {"med_anticoag": .4, "med_antiplatelet": .4}),
+    Scenario("Sepsis tablosu", 0.6, ["ates", "bilinc_degisikligi"], (65, 90), v(temp_c=(38.9, .5), heart_rate=(118, 12), resp_rate=(24, 3), sbp=(96, 12), dbp=(55, 8), spo2=(93, 2), pain=(2, 2)), 0.7, (2, .5), {"med_insulin": .3, "med_diuretic": .3}, unassess=.3),
+    Scenario("Pnömoni", 2.2, ["ates", "oksuruk", "nefes_darligi"], (50, 92), v(temp_c=(38.4, .5), heart_rate=(102, 12), resp_rate=(22, 3), spo2=(92, 2.5), pain=(2, 2)), 0.45, (1.2, .35)),
+    Scenario("KOAH alevlenmesi", 1.2, ["koah", "nefes_darligi"], (55, 88), v(resp_rate=(25, 3), spo2=(89, 3), heart_rate=(100, 10), pain=(1, 1.5)), 0.5, (2.5, .45), {"med_diuretic": .3, "med_antihypertensive": .5}),
+    Scenario("Melena / GİS kanama", 1, ["melena", "halsizlik"], (50, 90), v(heart_rate=(108, 14), sbp=(104, 14), dbp=(62, 8), pain=(2, 2)), 0.4, (1.5, .4), {"med_anticoag": .4, "med_antiplatelet": .4}),
     Scenario("İnme belirtisi", 2, ["tek_tarafli_gucsuzluk", "konusma_bozuklugu"], (55, 92), v(sbp=(168, 22), dbp=(92, 12), pain=(0, 1)), 0.6, (1, .35), {"med_antihypertensive": .7, "med_anticoag": .3}),
     Scenario("Senkop (yaşlı)", 4, ["senkop"], (60, 92), v(heart_rate=(70, 16), sbp=(118, 20), pain=(1, 1.5)), 0.5, (1.2, .35), {"med_antihypertensive": .7, "med_diuretic": .4}),
     Scenario("Karın ağrısı", 12, ["karin_agrisi"], (20, 80), v(pain=(7, 2)), 0.15, (0.8, .2)),
@@ -52,14 +52,14 @@ SCENARIOS = [
     Scenario("Bel ağrısı", 7, ["sirt_agrisi"], (25, 70), v(pain=(7, 2)), 0.05, (0.4, .05)),
     Scenario("Baş ağrısı", 6, ["bas_agrisi"], (20, 65), v(pain=(7, 2), sbp=(138, 18)), 0.05, (0.5, .05)),
     Scenario("Baş dönmesi", 5, ["bas_donmesi"], (30, 85), v(pain=(1, 1.5)), 0.15, (0.7, .15)),
-    Scenario("Yaşlı düşme, kafa travması", 4, ["dusme", "kafa_travmasi"], (70, 96), v(pain=(4, 2)), 0.6, (1.2, .3), {"med_anticoag": .35, "med_antihypertensive": .6, "med_benzo": .2}),
+    Scenario("Yaşlı düşme, kafa travması", 4, ["dusme", "kafa_travmasi"], (70, 92), v(pain=(4, 2)), 0.6, (1.2, .3), {"med_anticoag": .35, "med_antihypertensive": .6, "med_benzo": .2}),
     Scenario("Ekstremite yaralanması", 8, ["ekstremite_yaralanma"], (18, 60), v(pain=(6, 2)), 0.05, (0.2, .02)),
     Scenario("Hiperglisemi", 1.5, ["hiperglisemi", "halsizlik"], (25, 75), v(heart_rate=(104, 12), resp_rate=(22, 4), pain=(2, 2)), 0.3, (1.5, .3), {"med_insulin": .8}),
     Scenario("Alkol entoksikasyonu", 3, ["alkol"], (22, 65), v(heart_rate=(96, 12), pain=(0, 1)), 0.75, (3, .1), unassess=.4),
-    Scenario("Psikiyatrik başvuru", 3, ["intihar", "depresyon"], (18, 55), v(pain=(0, 1)), 0.25, (1.5, .1)),
+    Scenario("Psikiyatrik başvuru", 1.5, ["intihar", "depresyon"], (18, 55), v(pain=(0, 1)), 0.25, (1.5, .1)),
     Scenario("Atriyal fibrilasyon", 2, ["carpinti", "atriyal_fibrilasyon"], (55, 90), v(heart_rate=(138, 15), sbp=(124, 16), pain=(1, 1.5)), 0.35, (1, .3), {"med_anticoag": .6, "med_antihypertensive": .6}),
-    Scenario("Anormal lab ile sevk", 1.5, ["anormal_lab", "transfer"], (45, 90), v(pain=(1, 1.5)), 0.4, (2, .5), {"med_diuretic": .4}),
-    Scenario("Halsizlik, genel durum bozukluğu", 1.5, ["halsizlik", "genel_durum_bozuklugu"], (70, 97), v(heart_rate=(92, 14), sbp=(118, 20), pain=(1, 1.5)), 0.6, (1.8, .45), {"med_diuretic": .4, "med_antihypertensive": .6}),
+    Scenario("Anormal lab ile sevk", 1, ["anormal_lab", "transfer"], (45, 90), v(pain=(1, 1.5)), 0.4, (2, .5), {"med_diuretic": .4}),
+    Scenario("Halsizlik, genel durum bozukluğu", 1, ["halsizlik", "genel_durum_bozuklugu"], (70, 92), v(heart_rate=(92, 14), sbp=(118, 20), pain=(1, 1.5)), 0.6, (1.8, .45), {"med_diuretic": .4, "med_antihypertensive": .6}),
     Scenario("Grip benzeri", 4, ["grip_ust_solunum", "ates"], (18, 60), v(temp_c=(38.1, .4), heart_rate=(96, 10), pain=(3, 2)), 0.03, (0.3, .02)),
 ]
 
@@ -76,7 +76,7 @@ def make_patient(rng: random.Random, pid: int, wait_min: float | None = None, ar
     rec: dict = {
         "id": f"S-{pid:04d}",
         "ad": f"{rng.choice(FIRST_E if sex == 'E' else FIRST_K)} {rng.choice(SURNAME_INITIALS)}.",
-        "senaryo": sc.name, "sex": sex, "age": rng.randint(*sc.age), "complaints": list(sc.complaints),
+        "senaryo": sc.name, "sex": sex, "age": int(round(rng.triangular(sc.age[0], sc.age[1], sc.age[0] + 0.4 * (sc.age[1] - sc.age[0])))), "complaints": list(sc.complaints),
         "arrival": "ambulans" if rng.random() < sc.arrival_amb * 0.6 else "ayakta", "alan": area,
         "bekleme_dk": wait_min if wait_min is not None else round(rng.triangular(0, 100, 25), 1),
     }

@@ -12,6 +12,7 @@
       %50 dekstroz, IV nalokson, sodyum bikarbonat, mannitol / %3 NaCl
    (*epinefrin oto-enjektörü dahil: anafilaksi zamana duyarlıdır.)
    e) (icustays verilirse) acile gelişten sonraki 12 saat içinde yoğun bakım yatışı (aynı hadm_id)
+   f) (admissions verilirse) acile gelişten sonraki 24 saat içinde hastanede ölüm (admissions.deathtime)
 
    Neden bu tanım? Bkz. docs/urun_triage_oncelik.md "Kritik sonuç tanımı".
    YBÜ yatışı ve 24 saatlik ölüm MIMIC-IV hosp/icu modülünde; eklenince tanım genişletilecek.
@@ -54,7 +55,23 @@ def icu_within(stays: pd.DataFrame, icustays: pd.DataFrame, hours: float = ICU_W
     return out.reindex(stays.stay_id.values).fillna(0).astype(int).set_axis(stays.stay_id.values)
 
 
-def label_outcomes(stays: pd.DataFrame, pyxis: pd.DataFrame, icustays: pd.DataFrame | None = None) -> pd.DataFrame:
+DEATH_WINDOW_H = 24
+
+
+def death_within(stays: pd.DataFrame, admissions: pd.DataFrame, hours: float = DEATH_WINDOW_H) -> pd.Series:
+    """Acil gelişinden sonraki `hours` saat içinde hastanede ölüm (aynı hastanın herhangi bir yatışı)."""
+    st = stays[["stay_id", "subject_id", "intime"]].copy()
+    st["intime"] = pd.to_datetime(st.intime)
+    d = admissions.loc[admissions.deathtime.notna(), ["subject_id", "deathtime"]].copy()
+    d["deathtime"] = pd.to_datetime(d.deathtime)
+    m = st.merge(d, on="subject_id")
+    h = (m.deathtime - m.intime).dt.total_seconds() / 3600
+    hit = m.loc[(h >= 0) & (h <= hours), "stay_id"].unique()
+    return pd.Series(stays.stay_id.isin(hit).astype(int).values, index=stays.stay_id.values)
+
+
+def label_outcomes(stays: pd.DataFrame, pyxis: pd.DataFrame, icustays: pd.DataFrame | None = None,
+                   admissions: pd.DataFrame | None = None) -> pd.DataFrame:
     """stays: edstays (stay_id, hadm_id, disposition, intime). Dönüş: stay_id indeksli etiket tablosu."""
     s = stays.set_index("stay_id")
     y = pd.DataFrame(index=s.index)
@@ -66,6 +83,9 @@ def label_outcomes(stays: pd.DataFrame, pyxis: pd.DataFrame, icustays: pd.DataFr
     if icustays is not None:
         y["ybu_12s"] = icu_within(stays, icustays).reindex(y.index).values
         parts.append("ybu_12s")
+    if admissions is not None:
+        y["olum_24s"] = death_within(stays, admissions).reindex(y.index).values
+        parts.append("olum_24s")
     y["kritik"] = (y[parts].max(axis=1)).astype(int)
     # Sonucu gözlenemeyen başvurular (görülmeden ayrılan / kaçan) eğitim ve testten çıkarılır.
     y["sonuc_bilinmiyor"] = s.disposition.isin(["LEFT WITHOUT BEING SEEN", "ELOPED"]).astype(int)

@@ -83,6 +83,52 @@ def test_prior_comorbidity_uses_only_past():
     assert r[["dx_demans"]].sum().item() == 0           # zamanı bilinmeyen yatış kullanılmaz
 
 
+def test_prior_comorbidity_admissions_timing():
+    """admissions verilince yatış tanısı TABURCULUKTA bilinir; acil tanısı çıkışta bilinir."""
+    from triage.comorbidity import prior_comorbidity
+    stays = pd.DataFrame({"stay_id": [1, 2, 3], "subject_id": [7, 7, 7], "hadm_id": [None, None, None],
+                          "intime": ["2150-01-01 10:00", "2150-01-01 12:00", "2150-03-01 10:00"],
+                          "outtime": ["2150-01-01 14:00", "2150-01-01 16:00", "2150-03-01 12:00"]})
+    ed_dx = pd.DataFrame({"stay_id": [1], "subject_id": [7], "icd_code": ["I509"], "icd_version": [10]})
+    hosp = pd.DataFrame({"subject_id": [7], "hadm_id": [500], "icd_code": ["F03"], "icd_version": [10]})
+    adm = pd.DataFrame({"subject_id": [7], "hadm_id": [500], "admittime": ["2150-01-20"], "dischtime": ["2150-02-20"]})
+    r = prior_comorbidity(stays, ed_dx, hosp, None, adm)
+    assert r.loc[2, "dx_kalp_yetmezligi"] == 0  # 1. başvuru henüz bitmemişken (çakışan) tanısı bilinmez
+    assert r.loc[3, "dx_kalp_yetmezligi"] == 1
+    assert r.loc[2, "dx_demans"] == 0 and r.loc[3, "dx_demans"] == 1  # taburculuktan sonra bilinir
+
+
+def test_death_within_24h():
+    stays = pd.DataFrame({"stay_id": [1, 2, 3], "subject_id": [1, 2, 3], "hadm_id": [10, 20, 30],
+                          "disposition": ["ADMITTED"] * 3, "intime": ["2150-01-01 10:00"] * 3})
+    adm = pd.DataFrame({"subject_id": [1, 2, 3], "hadm_id": [10, 20, 30],
+                        "deathtime": ["2150-01-02 09:00", "2150-01-03 10:00", None]})
+    y = label_outcomes(stays, pd.DataFrame({"stay_id": [], "name": []}), None, adm)
+    assert y.olum_24s.tolist() == [1, 0, 0] and y.kritik.tolist() == [1, 0, 0]
+
+
+def test_history_counts_are_strict(tmp_path):
+    """Geçmiş sayımlar yalnızca bitmiş olayları sayar; yaş 90'da kesilir; ilaç geçmişi sızmaz."""
+    from triage.build_dataset import _events_before, patient_age
+    sid = np.array([1, 1, 1, 2])
+    t = np.array([0, 100, 400 * 86400, 50])
+    assert _events_before(sid, t, sid, t, 365).tolist() == [0, 1, 0, 0]  # 365 günü aşan sayılmaz, başka hasta karışmaz
+    # olay zamanı tam olarak t ise sayılmaz (kesin önce)
+    assert _events_before(np.array([1]), np.array([100]), np.array([1]), np.array([100]), 365).tolist() == [0]
+    st = pd.DataFrame({"stay_id": [1, 2, 3], "subject_id": [1, 2, 3],
+                       "intime": ["2150-05-01", "2152-05-01", "2150-05-01"]})
+    pts = pd.DataFrame({"subject_id": [1, 2, 3], "anchor_age": [30, 89, 91], "anchor_year": [2150, 2150, 2150],
+                        "anchor_year_group": ["2011 - 2013"] * 3})
+    a = patient_age(st, pts)
+    assert a.age.tolist() == [30, 90, 90]
+    assert a.donem_yil.tolist() == [2012, 2014, 2012]
+
+
+def test_age_feature():
+    X = make_features([{"age": 95}, {"age": 40}, {"age": 5}, {}])
+    assert X.age.tolist()[:2] == [90, 40] and np.isnan(X.age[2]) and np.isnan(X.age[3])
+
+
 # ---------- sentetik model paketi ----------
 @pytest.fixture(scope="session")
 def bundle_dir(tmp_path_factory):
@@ -178,3 +224,71 @@ def test_no_real_data_in_repo():
             if f.endswith((".csv.gz", ".parquet", ".joblib")) and "models" not in dp:
                 bad.append(os.path.join(dp, f))
     assert not bad, bad
+
+
+def test_build_dataset_end_to_end_no_leak(tmp_path):
+    """Küçük uydurma MIMIC benzeri klasörde uçtan uca: geçmiş özellikler yalnızca bitmiş olaylardan gelir."""
+    from triage.build_dataset import build
+    ed = tmp_path / "ed"
+    ed.mkdir()
+    # hasta 7: A (yatış + kritik, 01-01 10:00–20:00), B (01-01 15:00, A bitmeden), C (01-03), D (ertesi yıl +400 gün)
+    st = pd.DataFrame({
+        "subject_id": [7, 7, 7, 7, 8], "hadm_id": [100, None, None, None, None], "stay_id": [1, 2, 3, 4, 5],
+        "intime": ["2150-01-01 10:00", "2150-01-01 15:00", "2150-01-03 10:00", "2151-02-10 10:00", "2150-01-02 10:00"],
+        "outtime": ["2150-01-01 20:00", "2150-01-01 18:00", "2150-01-03 12:00", "2151-02-10 12:00", "2150-01-02 11:00"],
+        "gender": ["M"] * 4 + ["F"], "race": ["WHITE"] * 5, "arrival_transport": ["AMBULANCE"] * 5,
+        "disposition": ["ADMITTED", "HOME", "HOME", "HOME", "HOME"]})
+    tr = pd.DataFrame({"subject_id": st.subject_id, "stay_id": st.stay_id, "temperature": 98.6, "heartrate": 80,
+                       "resprate": 16, "o2sat": 98, "sbp": 120, "dbp": 80, "pain": "3", "acuity": 3,
+                       "chiefcomplaint": "CHEST PAIN"})
+    px = pd.DataFrame({"subject_id": [7], "stay_id": [1], "name": ["NOREPINEPHRINE"]})
+    mr = pd.DataFrame({"subject_id": [7, 7], "stay_id": [1, 1], "name": ["WARFARIN", "INSULIN"],
+                       "etcdescription": ["Anticoagulants - Coumarin", "Insulins"]})
+    dx = pd.DataFrame({"subject_id": [7], "stay_id": [1], "icd_code": ["I509"], "icd_version": [10]})
+    for name, d in (("edstays", st), ("triage", tr), ("pyxis", px), ("medrecon", mr), ("diagnosis", dx)):
+        d.to_csv(ed / f"{name}.csv.gz", index=False)
+    adm = pd.DataFrame({"subject_id": [7], "hadm_id": [100], "admittime": ["2150-01-01 19:00"],
+                        "dischtime": ["2150-01-02 12:00"], "deathtime": [None]})
+    pts = pd.DataFrame({"subject_id": [7, 8], "anchor_age": [60, 40], "anchor_year": [2150, 2150],
+                        "anchor_year_group": ["2014 - 2016"] * 2})
+    adm.to_csv(tmp_path / "adm.csv.gz", index=False)
+    pts.to_csv(tmp_path / "pts.csv.gz", index=False)
+    out = build(ed, None, None, tmp_path / "pts.csv.gz", tmp_path / "adm.csv.gz").set_index("stay_id")
+    assert out.loc[1, "kritik"] == 1 and out.loc[1, "yatis"] == 1
+    # B: A henüz bitmedi → yatış/kritik/ilaç/tanı bilinmez; ama başvuru sayılır
+    b = out.loc[2]
+    assert b.prior_visits_365 == 1 and b.prior_admits_365 == 0 and b.prior_critical_365 == 0
+    assert np.isnan(b.med_count) and b.dx_kalp_yetmezligi == 0
+    # C: A'nın taburculuğu ve 24 sa penceresi geçti → hepsi bilinir
+    c = out.loc[3]
+    assert c.prior_visits_365 == 2 and c.prior_admits_365 == 1 and c.prior_critical_365 == 1
+    assert c.med_count == 2 and c.med_anticoag == 1 and c.med_insulin == 1 and c.dx_kalp_yetmezligi == 1
+    # D: 365 günü aşan olaylar sayılmaz, ilaç listesi bayat; kronik tanı kalıcıdır
+    d = out.loc[4]
+    assert d.prior_visits_365 == 0 and d.prior_admits_365 == 0 and d.prior_critical_365 == 0
+    assert np.isnan(d.med_count) and d.dx_kalp_yetmezligi == 1
+    assert out.loc[4, "age"] == 61 and out.loc[5, "prior_visits_365"] == 0  # hastalar arası karışma yok
+
+
+def test_sari_recalibration_changes_display_not_ranking(bundle_dir, tmp_path):
+    """Sarı alan yeniden kalibrasyonu yalnızca gösterilen olasılığı değiştirir; öncelik puanı ve düzey aynı kalır."""
+    from triage.model import TriageModel
+    b = joblib.load(bundle_dir / "bundle.joblib")
+    b["recalibration_sari"] = {"kritik": {"a": -1.0, "b": 1.0}, "yatis": {"a": 0.0, "b": 1.0}}
+    d = tmp_path / "m"
+    d.mkdir()
+    joblib.dump(b, d / "bundle.joblib")
+    m0, m1 = TriageModel(bundle_dir / "bundle.joblib"), TriageModel(d / "bundle.joblib")
+    rng = random.Random(3)
+    recs = [make_patient(rng, i) for i in range(30)]
+    for r in recs[:15]:
+        r["alan"] = "sari"
+    for r in recs[15:]:
+        r["alan"] = "kirmizi"
+    s0, s1 = m0.score(recs), m1.score(recs)
+    for i, (a, c) in enumerate(zip(s0, s1)):
+        assert a.oncelik_puani == c.oncelik_puani and a.duzey == c.duzey and a.p_yatis == pytest.approx(c.p_yatis)
+        if i < 15 and 0.001 < a.p_kritik < 0.999:
+            assert c.p_kritik < a.p_kritik
+        if i >= 15:
+            assert c.p_kritik == a.p_kritik
