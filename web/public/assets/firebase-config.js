@@ -5,7 +5,7 @@
 // apiKey "BURAYA" ile başladığı sürece site "önizleme modunda" çalışır: oturum kapalı, demo herkese açık (yalnız yerel deneme için).
 window.FIREBASE_CONFIG = {
   apiKey: "BURAYA_API_KEY",
-  authDomain: "PROJE-KIMLIGI.firebaseapp.com",
-  projectId: "PROJE-KIMLIGI",
+  authDomain: "triaige-90244.firebaseapp.com",
+  projectId: "triaige-90244",
   appId: "BURAYA_APP_ID",
 };

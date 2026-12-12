@@ -15,17 +15,17 @@ Veritabanına hiçbir şey yazılmaz.
 
 1. Firebase konsolunda proje açın, **Blaze** planına geçin ve bütçe uyarısı kurun.
 2. *Authentication → Sign-in method*: **Email/Password** ve **Google**'ı açın.
-   *Authentication → Settings → Authorized domains* listesinde `PROJE-KIMLIGI.web.app` ve `PROJE-KIMLIGI.firebaseapp.com` olmalı (varsayılan olarak vardır).
+   *Authentication → Settings → Authorized domains* listesinde `triaige-90244.web.app` ve `triaige-90244.firebaseapp.com` olmalı (varsayılan olarak vardır).
 3. *Project settings → Your apps → Web (</>)* ile bir web uygulaması ekleyin. Çıkan değerleri
    `web/public/assets/firebase-config.js` dosyasına yapıştırın.
-4. `web/.firebaserc` içindeki `PROJE-KIMLIGI` yerine proje kimliğinizi yazın.
+4. `web/.firebaserc` içindeki `triaige-90244` yerine proje kimliğinizi yazın.
 5. Bilgisayarınıza kurun: [Node.js](https://nodejs.org), [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), sonra:
 
 ```bash
 npm install -g firebase-tools
 firebase login
 gcloud auth login
-gcloud config set project PROJE-KIMLIGI
+gcloud config set project triaige-90244
 ```
 
 ## 1. Model sunucusunu yayınla (Cloud Run)
@@ -40,7 +40,7 @@ gcloud run deploy triaj-api \
   --allow-unauthenticated \
   --max-instances 1 --min-instances 0 \
   --memory 1Gi --cpu 1 \
-  --set-env-vars REQUIRE_AUTH=1,FIREBASE_PROJECT=PROJE-KIMLIGI
+  --set-env-vars REQUIRE_AUTH=1,FIREBASE_PROJECT=triaige-90244
 ```
 
 - `--allow-unauthenticated`: Cloud Run'ın kendi kapısı açık kalır; kimlik denetimini uygulama Firebase belirteciyle yapar.
@@ -58,7 +58,7 @@ npm run build        # Firebase oturum paketini ve /demo sayfasını üretir
 firebase deploy --only hosting
 ```
 
-Komut bittiğinde site `https://PROJE-KIMLIGI.web.app` adresinde açılır.
+Komut bittiğinde site `https://triaige-90244.web.app` adresinde açılır.
 
 ## 3. Yayından önce kontrol listesi
 
