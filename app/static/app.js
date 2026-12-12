@@ -499,13 +499,15 @@ async function preview() {
     const top = s.gerekceler.filter((g) => g.yon === "artiriyor").slice(0, 2).map((g) => g.etiket === "Şikâyet" ? g.deger : `${g.etiket} ${g.deger}`).join(" · ");
     const kural = s.kirmizi_nedenler || [];
     $("#preview").className = "preview" + (s.gizli_risk || kural.length ? " hidden-risk" : "");
+    const kaynak = [...new Set((s.kirmizi_olcutler || []).map((o) => o.kaynak).filter(Boolean))].join("; ");
+    const taban = s.alan_tabani && $("#triageForm").elements.alan.value === "yesil" ? `<div class="pv-floor">${esc(s.alan_tabani.gerekce)}: hasta sarı alana kaydedilir.</div>` : "";
     $("#preview").innerHTML = kural.length ? `<span class="lv P1">Kırmızı</span>
-      <div class="pv-reason" style="text-align:left"><b>Kırmızı alan ölçütü karşılandı:</b> ${esc(kural.join(", "))}<br>Kayıtta hasta doğrudan kırmızı alana alınır; sıra beklemez.</div>` : s.kapsam_disi ? `<span class="muted">${esc(s.kapsam_disi)} Skor gösterilmez.</span>` : `
+      <div class="pv-reason" style="text-align:left"><b>Kırmızı alan ölçütü karşılandı:</b> ${esc(kural.join(", "))}<br>Kayıtta hasta doğrudan kırmızı alana alınır; sıra beklemez.${kaynak ? `<br><span class="muted">Kaynak: ${esc(kaynak)}</span>` : ""}</div>` : s.kapsam_disi ? `<span class="muted">${esc(s.kapsam_disi)} Skor gösterilmez.</span>` : `
       <span class="lv ${s.duzey}">${s.duzey}</span>
       <div><div class="pv-lbl">Öncelik</div><div class="pv-num">${Math.round(s.oncelik_puani)}</div></div>
       <div><div class="pv-lbl">Kritik</div><div class="pv-num">%${pctR(s.p_kritik, 1)}</div></div>
       <div><div class="pv-lbl">Yatış</div><div class="pv-num">%${pctR(s.p_yatis)}</div></div>
-      <div class="pv-reason">${s.gizli_risk ? "<b>Gizli yüksek risk</b><br>" : ""}${esc(top)}</div>`;
+      <div class="pv-reason">${s.gizli_risk ? "<b>Gizli yüksek risk</b><br>" : ""}${esc(top)}${taban}</div>`;
   } catch { $("#preview").innerHTML = `<span class="muted">Skor hesaplanamadı. Kayıt yine de yapılabilir.</span>`; }
 }
 
@@ -540,7 +542,7 @@ async function save() {
   try {
     const p = await api("/api/patients", { method: "POST", body: JSON.stringify(rec) });
     closeDrawer();
-    toast(p.kirmizi_kaynak === "kural" ? `Kırmızı alan ölçütü karşılandı (${p.kirmizi_nedenler.join(", ")}): hasta kırmızı alana alındı` : p.alan === "kirmizi" ? "Hasta kırmızı alana kaydedildi" : `Kuyruğa eklendi · ${p.etkin_duzey} · sıra ${p.alan === state.area ? "güncellendi" : "diğer alanda"}`);
+    toast(p.alan_notu ? `${p.alan_notu}: hasta sarı alana kaydedildi` : p.kirmizi_kaynak === "kural" ? `Kırmızı alan ölçütü karşılandı (${p.kirmizi_nedenler.join(", ")}): hasta kırmızı alana alındı` : p.alan === "kirmizi" ? "Hasta kırmızı alana kaydedildi" : `Kuyruğa eklendi · ${p.etkin_duzey} · sıra ${p.alan === state.area ? "güncellendi" : "diğer alanda"}`);
     state.selected = p.id;
     await loadQueue();
   } catch (e) { toast("Kaydedilemedi: " + e.message); }
@@ -555,7 +557,7 @@ function bar(label, v, max, base) {
 function olcutBlock() {
   const o = state.meta.kirmizi_olcutleri || [];
   if (!o.length) return "";
-  return ` <b>Kırmızı alan ölçütleri</b> (biri karşılanırsa hasta kayıt anında kırmızı alana alınır):<ul class="olcut">${o.map((x) => `<li>${esc(x.gerekce)}${x.kaynak ? ` <span class="muted">· ${esc(x.kaynak)}</span>` : ""}</li>`).join("")}</ul>`;
+  return ` <b>Kırmızı alan ölçütleri</b> (yetişkin hastada biri karşılanırsa hasta kayıt anında kırmızı alana alınır):<ul class="olcut">${o.map((x) => `<li>${esc(x.gerekce)}${x.kaynak ? ` <span class="muted">· ${esc(x.kaynak)}</span>` : ""}</li>`).join("")}</ul>`;
 }
 function renderCard() {
   const m = state.meta.model;

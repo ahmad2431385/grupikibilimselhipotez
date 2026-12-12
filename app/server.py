@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from triage.features import COMORB_LABELS_TR, COMPLAINTS
 from triage import kurallar
 from triage.model import LEVEL_ORDER, LEVELS, TriageModel
-from triage.synthetic import make_patient, make_queue
+from triage.synthetic import make_patient, make_queue, make_subtle
 
 ROOT = Path(__file__).resolve().parent
 MODEL_DIR = Path(os.environ.get("TRIAGE_MODEL", ROOT.parent / "models" / "triage_v1"))
@@ -46,6 +46,8 @@ FLOW_YESIL_EVERY = 4        # yeşil alan daha yavaş akar (her 4 adımda bir)
 FLOW_MAX_TICKS = 8          # kimse bakmazken demo durur: geri dönüldüğünde en çok bu kadar adım işletilir
 ALERT_GRACE_MIN = 8         # açık gizli risk uyarısı olan hasta bu süre dolmadan benzetimce alınmaz (kullanıcı karar versin)
 AREA_N = {"sari": 50, "yesil": 14}
+RED_STAY_MIN = 20           # kırmızı alana alınan hasta bu süre sonunda listeden çıkar (müdahaleye / servise devredildi)
+ALERT_KEEP = 2              # akış açıkken sarı alanda açık gizli risk uyarısı bunun altına düşerse ince bir örnek hasta gelir
 
 app = FastAPI(title="Triaj Öncelik Asistanı", version="0.2.0",
               docs_url=None if REQUIRE_AUTH else "/docs", redoc_url=None, openapi_url=None if REQUIRE_AUTH else "/openapi.json")
@@ -140,12 +142,20 @@ def _apply_rules(st: Session, rec: dict, ts: float, source: str) -> list[str]:
     """Kural katmanı: kırmızı alan ölçütü karşılanıyorsa hasta doğrudan kırmızı alana alınır, nedeni kayda yazılır."""
     if rec.get("alan") == "kirmizi":
         return []
-    nedenler = kurallar.kirmizi_nedenleri(rec)
+    olcutler = kurallar.eslesen_olcutler(rec)
+    nedenler = [o["gerekce"] for o in olcutler]
     if nedenler:
         eski = rec.get("alan")
         rec["alan"], rec["durum"] = "kirmizi", "kirmizi_alanda"
         rec["kirmizi_ts"], rec["kirmizi_kaynak"], rec["kirmizi_nedenler"] = ts, "kural", nedenler
-        st.log("kural_kirmizi_alan", rec.get("id"), kaynak=source, onceki_alan=eski, nedenler=nedenler)
+        rec["kirmizi_olcutler"] = olcutler
+        st.log("kural_kirmizi_alan", rec.get("id"), kaynak=source, onceki_alan=eski, nedenler=nedenler,
+               olcut_no=[o["no"] for o in olcutler])
+    elif rec.get("alan") == "yesil":
+        taban = kurallar.alan_tabani(rec)
+        if taban:  # ör. ambulansla gelen hasta yeşil alana alınamaz
+            rec["alan"], rec["alan_notu"] = "sari", taban["gerekce"]
+            st.log("kural_alan_tabani", rec.get("id"), kaynak=source, onceki_alan="yesil", neden=taban["gerekce"])
     return nedenler
 
 
@@ -161,8 +171,13 @@ def reset_demo(st: Session, n: int = 50, seed: int = 7):
                 if got >= want:
                     break
                 rec["id"] = f"{'S' if area == 'sari' else 'Y'}-{len(recs) + len(kirmizi) + 1:04d}"
-                (kirmizi if kurallar.kirmizi_nedenleri(rec) else recs).append(rec)
-                got += 0 if kurallar.kirmizi_nedenleri(rec) else 1
+                if kurallar.kirmizi_nedenleri(rec):
+                    kirmizi.append(rec)
+                elif area == "yesil" and kurallar.alan_tabani(rec):
+                    continue  # yeşil alana alınamayacak hasta yeşil kuyruğa konmaz
+                else:
+                    recs.append(rec)
+                    got += 1
             tur += 1
     kirmizi = kirmizi[:6]  # kırmızı alanda birkaç örnek yeter
     kirmizi_ids = {id(r) for r in kirmizi}
@@ -184,16 +199,16 @@ def reset_demo(st: Session, n: int = 50, seed: int = 7):
             rec["giris_ts"] = now - (rng.uniform(1.02, 1.2) if rng.random() < 0.06 else rng.uniform(0.1, 0.9)) * target * 60
         _score_and_store(st, rec, "demo_baslangic", sc)
         if id(rec) in kirmizi_ids:
-            rec["giris_ts"] = now - rng.uniform(2, 40) * 60
+            rec["giris_ts"] = now - rng.uniform(1, RED_STAY_MIN - 4) * 60
             _apply_rules(st, rec, rec["giris_ts"], "demo_baslangic")
     st.counter = 1000
     st.flow_ts, st.flow_n = now, 0
 
 
-def _arrive(st: Session, area: str, ts: float, source: str) -> dict:
+def _arrive(st: Session, area: str, ts: float, source: str, subtle: bool = False) -> dict:
     """Bekleme salonuna yeni bir uydurma hasta gelir (kural katmanından geçer)."""
     st.counter += 1
-    rec = make_patient(st.rng, st.counter, wait_min=0, area=area)
+    rec = make_subtle(st.rng, st.counter, area=area) if subtle else make_patient(st.rng, st.counter, wait_min=0, area=area)
     rec.pop("bekleme_dk")
     rec["id"] = f"{'S' if area == 'sari' else 'Y'}-{st.counter}"
     rec["giris_ts"] = ts
@@ -232,7 +247,18 @@ def _flow_tick(st: Session, t: float, secili: str | None):
             pick["durum"] = "muayenede"
             st.log("akis_muayeneye_alindi", pick["id"], duzey=pick["skor"]["duzey"], bekleme_dk=eff[pick["id"]]["bekleme_dk"])
         if len(waiting) <= AREA_N[area]:
-            _arrive(st, area, t, "akis_gelis")
+            # Kural katmanı gelen hastayı başka alana alabilir (ör. doğrudan kırmızıya); o zaman sıradaki hasta gelir.
+            alerts = sum(1 for r in waiting if r["skor"]["gizli_risk"] and not r.get("geri_bildirim") and r["durum"] == "bekliyor")
+            subtle = area == "sari" and alerts < ALERT_KEEP and st.rng.random() < 0.3
+            for _ in range(3):
+                if _arrive(st, area, t, "akis_gelis", subtle=subtle)["alan"] == area:
+                    break
+                subtle = False
+    # Kırmızı alan hastası beklemez: bir süre sonra müdahaleye / servise devredilmiş sayılır ve listeden çıkar.
+    for r in st.patients.values():
+        if r["durum"] == "kirmizi_alanda" and (t - (r.get("kirmizi_ts") or t)) / 60 > RED_STAY_MIN:
+            r["durum"] = "muayenede"
+            st.log("akis_kirmizi_devredildi", r["id"])
     # Muayeneye alınan eski kayıtlar bellekte birikmesin.
     done = [k for k, r in st.patients.items() if r["durum"] == "muayenede"]
     for k in done[:-150]:
@@ -273,7 +299,7 @@ def _effective(rec: dict, now: float) -> dict:
 
 
 def _public(rec: dict, now: float) -> dict:
-    keep = {k: rec.get(k) for k in ["id", "ad", "sex", "age", "complaints", "arrival", "alan", "temp_c", "heart_rate",
+    keep = {k: rec.get(k) for k in ["id", "ad", "sex", "age", "complaints", "arrival", "alan", "alan_notu", "temp_c", "heart_rate",
                                     "resp_rate", "spo2", "sbp", "dbp", "pain", "pain_unassessable", "prior_visits_365",
                                     "prior_visits_30", "prior_admits_365", "prior_critical_365", "days_since_last_visit",
                                     "med_count", "med_anticoag", "med_insulin", "med_opioid", "med_benzo",
@@ -287,6 +313,7 @@ def _public(rec: dict, now: float) -> dict:
         keep["kirmizi_dk"] = round((now - rec["kirmizi_ts"]) / 60, 1)
         keep["kirmizi_kaynak"] = rec.get("kirmizi_kaynak")
         keep["kirmizi_nedenler"] = rec.get("kirmizi_nedenler") or []
+        keep["kirmizi_olcutler"] = rec.get("kirmizi_olcutler") or []
     if rec.get("duzeltmeler"):
         keep["duzeltmeler"] = rec["duzeltmeler"]
     return keep
@@ -405,7 +432,10 @@ def score_preview(t: TriageIn, pid: str | None = None, st: Session = Depends(ses
     rec["arrival_hour"] = old["arrival_hour"] if old else datetime.now().hour
     out = st.model.score([rec])[0].as_dict()
     # Kural katmanı: ölçüt karşılanıyorsa form bunu kayıttan önce gösterir.
-    out["kirmizi_nedenler"] = [] if (old or rec).get("alan") == "kirmizi" else kurallar.kirmizi_nedenleri(rec)
+    olcutler = [] if (old or rec).get("alan") == "kirmizi" else kurallar.eslesen_olcutler(rec)
+    out["kirmizi_nedenler"] = [o["gerekce"] for o in olcutler]
+    out["kirmizi_olcutler"] = olcutler
+    out["alan_tabani"] = None if olcutler else kurallar.alan_tabani(rec)
     return out
 
 

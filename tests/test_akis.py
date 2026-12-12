@@ -89,3 +89,37 @@ def test_rule_layer_routes_to_red_with_reason(client, monkeypatch):
     kayit = client.get(f"/api/patients/{pid}").json()["kayit"]
     out = client.put(f"/api/patients/{pid}", json={**kayit, "spo2": 79}).json()
     assert out["hasta"]["alan"] == "kirmizi" and out["hasta"]["kirmizi_kaynak"] == "kural"
+
+
+def test_area_floor_rule_scope_and_dedupe(client, monkeypatch):
+    srv, st = _session(client)
+    from triage import kurallar
+    rec = {"age": 50, "sex": "K", "arrival": "ambulans", "alan": "yesil", "complaints": ["ekstremite_yaralanma"], "temp_c": 36.7,
+           "heart_rate": 80, "resp_rate": 16, "spo2": 98, "sbp": 124, "dbp": 78, "pain": 3}
+    assert client.post("/api/patients", json=rec).json()["alan"] == "yesil"  # taban kuralı tanımlı değilken dokunulmaz
+    # Yalnızca bu test için uydurma kurallar (klinik eşik değildir).
+    monkeypatch.setattr(kurallar, "ALAN_TABANI", [
+        {"alan": "arrival", "islem": "==", "deger": "ambulans", "gerekce": "TEST: yeşile alınamaz", "kaynak": "test"}])
+    monkeypatch.setattr(kurallar, "KIRMIZI_OLCUTLERI", [
+        {"no": "T1", "alan": "spo2", "islem": "<", "deger": 80, "gerekce": "TEST: çok düşük", "kaynak": "a", "grup": "B"},
+        {"no": "T2", "alan": "spo2", "islem": "<", "deger": 85, "gerekce": "TEST: düşük", "kaynak": "b", "grup": "B"},
+        {"no": "T3", "alan": "complaints", "islem": "icerir", "deger": ["ates"], "gerekce": "TEST: şikâyet", "kaynak": "c", "grup": "A"}])
+    assert client.post("/api/score", json=rec).json()["alan_tabani"]["gerekce"] == "TEST: yeşile alınamaz"
+    p = client.post("/api/patients", json=rec).json()
+    assert p["alan"] == "sari" and p["alan_notu"] == "TEST: yeşile alınamaz"
+    # Aynı alanda aynı yönde iki ölçüt: yalnız ilki; en güçlü kaynak (A) üstte.
+    m = kurallar.eslesen_olcutler({"age": 40, "spo2": 70, "complaints": ["ates"]})
+    assert [o["no"] for o in m] == ["T3", "T1"]
+    assert kurallar.eslesen_olcutler({"age": 40, "spo2": 82}) == [{"no": "T2", "gerekce": "TEST: düşük", "kaynak": "b", "grup": "B"}]
+    # Ölçütler yalnız yetişkin içindir; yaş girilmemişse yetişkin sayılır.
+    assert kurallar.eslesen_olcutler({"age": 10, "spo2": 70}) == []
+    assert kurallar.kirmizi_nedenleri({"spo2": 70}) == ["TEST: çok düşük"]
+    # Akış: kırmızıya alınan hasta bir süre sonra listeden çıkar; yeşil kuyruğa taban kuralına takılan hasta girmez.
+    srv.reset_demo(st, seed=5)
+    t = st.flow_ts
+    for _ in range(60):
+        t += srv.FLOW_TICK_S
+        srv._flow_tick(st, t, None)
+    assert all((t - r["kirmizi_ts"]) / 60 <= srv.RED_STAY_MIN + 1 for r in st.patients.values() if r["durum"] == "kirmizi_alanda")
+    assert all(r["arrival"] != "ambulans" for r in _waiting(srv, st, t, "yesil")[0])
+    assert 45 <= len(_waiting(srv, st, t)[0]) <= 51
