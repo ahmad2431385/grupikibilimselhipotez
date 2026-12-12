@@ -6,7 +6,8 @@ hasta verisine ya da model dosyasına ihtiyaç duymaz. Herkes yeniden üretebili
     pip install matplotlib
     python scripts/figurler.py
 
-Çıktılar: docs/figurler/figur_a_orman.(png|svg), figur_b_kalibrasyon.(png|svg)
+Çıktılar: docs/figurler/figur_a_orman.(png|svg), figur_b_kalibrasyon.(png|svg),
+figur_b_kalibrasyon_dikey.(png|svg) (poster için alt alta biçim)
 ve figürlerde çizilen her sayının tablosu: docs/figurler/figur_verisi.md
 
 Güven aralıkları hakkında (figürlerin altında da yazar):
@@ -251,11 +252,28 @@ def kalibrasyon_paneli(ax, noktalar, baslik, ozet, logaritmik):
             rotation_mode="anchor")
 
 
-def figur_b(kart: dict) -> None:
-    fig, eksenler = plt.subplots(1, 2, figsize=(7.4, 4.45), dpi=300)
-    fig.subplots_adjust(left=0.085, right=0.985, top=0.775, bottom=0.175, wspace=0.30)
-    for ax, anahtar, baslik, logaritmik in (
-        (eksenler[0], "kritik", "Kritik olay (seyrek sonuç, logaritmik eksen)", True),
+def figur_b(kart: dict, dikey: bool = False) -> None:
+    """Kalibrasyon figürü. dikey=True: paneller alt alta (poster sütunu için dar biçim)."""
+    if dikey:
+        fig, eksenler = plt.subplots(2, 1, figsize=(4.3, 7.6), dpi=300)
+        fig.subplots_adjust(left=0.17, right=0.96, top=0.84, bottom=0.085, hspace=0.42)
+        baslik = "Figür B. Modelin söylediği olasılık,\ngerçekte gözlenen oranla örtüşüyor"
+        alt_baslik = ("Her nokta, tahmine göre sıralanmış test setinin bir dilimidir\n"
+                      "(yaklaşık 5 bin ile 15 bin başvuru). Dikey çizgi: gözlenen\n"
+                      "oranın Wilson %95 güven aralığı.")
+        kaynak = "Kaynak: docs/model_card_triage_v1.json (test seti, n = 102.248)"
+        y_baslik, y_alt, y_kaynak, ad = 0.988, 0.934, 0.012, "figur_b_kalibrasyon_dikey"
+    else:
+        fig, eksenler = plt.subplots(1, 2, figsize=(7.4, 4.45), dpi=300)
+        fig.subplots_adjust(left=0.085, right=0.985, top=0.775, bottom=0.175, wspace=0.30)
+        baslik = "Figür B. Modelin söylediği olasılık, gerçekte gözlenen oranla örtüşüyor"
+        alt_baslik = ("Her nokta, tahmine göre sıralanmış test setinin bir dilimidir (yaklaşık 5 bin ile 15 bin başvuru).\n"
+                      "Dikey çizgi: gözlenen oranın Wilson %95 güven aralığı.")
+        kaynak = ("Kaynak: docs/model_card_triage_v1.json (test seti, n = 102.248). "
+                  "Yeniden üretim: python scripts/figurler.py")
+        y_baslik, y_alt, y_kaynak, ad = 0.975, 0.925, 0.025, "figur_b_kalibrasyon"
+    for ax, anahtar, panel_adi, logaritmik in (
+        (eksenler[0], "kritik", "Kritik olay (logaritmik eksen)" if dikey else "Kritik olay (seyrek sonuç, logaritmik eksen)", True),
         (eksenler[1], "yatis", "Hastaneye yatış", False),
     ):
         m = kart["modeller"][anahtar]
@@ -263,15 +281,12 @@ def figur_b(kart: dict) -> None:
         ozet = (f"Kalibrasyon eğimi {tr(t['kalibrasyon_egim'])}\n"
                 f"Beklenen / gözlenen {tr(t['beklenen_gozlenen'])}\n"
                 f"Olay oranı %{tr(100 * t['oran'], 1)}")
-        kalibrasyon_paneli(ax, m["kalibrasyon_egrisi"], baslik, ozet, logaritmik)
-    fig.text(0.02, 0.975, "Figür B. Modelin söylediği olasılık, gerçekte gözlenen oranla örtüşüyor",
-             ha="left", va="top", fontsize=10.5, fontweight="bold")
-    fig.text(0.02, 0.925, "Her nokta, tahmine göre sıralanmış test setinin bir dilimidir (yaklaşık 5 bin ile 15 bin başvuru).\nDikey çizgi: gözlenen oranın Wilson %95 güven aralığı.",
-             ha="left", va="top", fontsize=7.9, color=IKINCIL, linespacing=1.4)
-    fig.text(0.02, 0.025, "Kaynak: docs/model_card_triage_v1.json (test seti, n = 102.248). Yeniden üretim: python scripts/figurler.py",
-             ha="left", va="bottom", fontsize=7.2, color=IKINCIL)
+        kalibrasyon_paneli(ax, m["kalibrasyon_egrisi"], panel_adi, ozet, logaritmik)
+    fig.text(0.02, y_baslik, baslik, ha="left", va="top", fontsize=10.5, fontweight="bold", linespacing=1.3)
+    fig.text(0.02, y_alt, alt_baslik, ha="left", va="top", fontsize=7.9, color=IKINCIL, linespacing=1.4)
+    fig.text(0.02, y_kaynak, kaynak, ha="left", va="bottom", fontsize=7.2, color=IKINCIL)
     for uzanti in ("png", "svg"):
-        fig.savefig(CIKTI / f"figur_b_kalibrasyon.{uzanti}", metadata={"Date": None} if uzanti == "svg" else None)
+        fig.savefig(CIKTI / f"{ad}.{uzanti}", metadata={"Date": None} if uzanti == "svg" else None)
     plt.close(fig)
 
 
@@ -309,6 +324,7 @@ def main() -> None:
     kart = json.loads(KART.read_text(encoding="utf-8"))
     satirlar = figur_a(kart)
     figur_b(kart)
+    figur_b(kart, dikey=True)
     tablo_yaz(kart, satirlar)
     print(f"Yazıldı: {CIKTI}")
 

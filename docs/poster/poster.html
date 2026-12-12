@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>triAIge poster: sarı alanda gizli yüksek risk</title>
+<style>
+  @page { size: 420mm 297mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { width: 420mm; height: 297mm; font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #191919;
+         font-size: 10.4pt; line-height: 1.42; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { background: #0f1b2d; color: #fff; padding: 9mm 14mm 7.5mm; height: 37mm; }
+  header h1 { margin: 0 0 2.5mm; font-size: 25pt; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 0; font-size: 12pt; color: #d5dcea; }
+  .bant { margin: 5mm 14mm 0; background: #e9eff8; border-radius: 2mm; padding: 5.5mm 8mm; height: 34mm;
+          display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; column-gap: 9mm; align-items: center; }
+  .bant .ana { font-size: 14.2pt; font-weight: 700; line-height: 1.3; }
+  .bant .sayi b { display: block; font-size: 27pt; line-height: 1.05; color: #1757a6; font-weight: 700; letter-spacing: -0.01em; }
+  .bant .sayi span { display: block; margin-top: 1.5mm; font-size: 9.6pt; line-height: 1.35; color: #333; }
+  main { margin: 6mm 14mm 0; height: 190mm; display: grid; grid-template-columns: 96mm 178mm 106mm; column-gap: 6mm; }
+  h2 { margin: 0 0 1.6mm; font-size: 13.5pt; color: #0f1b2d; font-weight: 700; }
+  section { margin-bottom: 4.6mm; }
+  section p { margin: 0 0 1.6mm; }
+  ul { margin: 0; padding-left: 4.2mm; }
+  li { margin-bottom: 1mm; }
+  .figur img { display: block; width: 100%; height: auto; }
+  .not { font-size: 8.6pt; color: #555; line-height: 1.35; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.6pt; margin-top: 1.5mm; }
+  th, td { text-align: right; padding: 1.25mm 1.5mm; border-bottom: 0.2mm solid #d9d9d9; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: #333; border-bottom: 0.35mm solid #777; }
+  h3 { margin: 3.5mm 0 0.8mm; font-size: 10.8pt; font-weight: 700; }
+  footer { position: absolute; left: 14mm; right: 14mm; top: 280mm; height: 12mm; border-top: 0.3mm solid #c9c9c9; padding-top: 2mm;
+           font-size: 8.3pt; color: #555; line-height: 1.4; display: grid; grid-template-columns: 1.5fr 1fr; column-gap: 8mm; }
+  footer b { color: #333; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sarı alanda gizli yüksek risk: aynı triaj seviyesindeki hastalardan hangisine önce bakılmalı?</h1>
+  <p><!--YAZAR-->Yazar adı · Kurum<!--/YAZAR--> &nbsp;·&nbsp; MIMIC-IV-ED v2.2, 413.222 acil başvurusu</p>
+</header>
+
+<div class="bant">
+  <div class="ana">Triaj seviyesini hiç kullanmayan bir model, aynı seviyedeki (ESI 3) hastalar içinde kritik olay yaşayacak olanları ayırt edebiliyor.</div>
+  <div class="sayi"><b>0,813</b><span>ESI 3 içinde ayırt etme (AUROC), %95 güven aralığı 0,800 ile 0,827</span></div>
+  <div class="sayi"><b>%8,0 ve %1,35</b><span>uyarı alan ve almayan ESI 3 hastalarında kritik olay oranı; uyarı hastaların %6,8'ine çıkar</span></div>
+  <div class="sayi"><b>25. → 7.</b><span>50 kişilik kuyruk benzetiminde kritik hastanın ortanca sırası: rastgele sıra ve model sırası</span></div>
+</div>
+
+<main>
+  <div>
+    <section>
+      <h2>Soru</h2>
+      <p>Acil başvurularının yarısından fazlası aynı triaj seviyesini (ESI 3, Türkiye'de sarı alana en yakın grup) alır. Bu grubun içinde, triaj anında bilinen bilgilerle kritik olay yaşayacak hasta öne alınabilir mi?</p>
+    </section>
+    <section>
+      <h2>Yöntem</h2>
+      <p>Tek merkezli, geriye dönük veri (Boston, 2011 ile 2019). Hasta bazında ayrım: eğitim 269.489, kalibrasyon 41.485, test 102.248 başvuru.</p>
+      <p><b>Girdiler:</b> yaş, ilk vitaller, şikâyet, geliş şekli, önceki başvuru ve tanılar. Triaj seviyesi, köken ve sigorta modele girmez.</p>
+      <p><b>Kritik olay:</b> 12 saatte yoğun bakım yatışı, acilde vazopresör, entübasyon ya da resüsitasyon ilacı, ya da 24 saatte ölüm (testte %7,6).</p>
+      <p><b>Model:</b> monoton kısıtlı gradient boosting, izotonik kalibrasyon. Karşılaştırma: yalnız triaj seviyesi ve lojistik regresyon. Güven aralıkları bootstrap ile.</p>
+    </section>
+    <section>
+      <h2>Tartışma ve sınırlar</h2>
+      <ul>
+        <li>Aynı veride yatış ve kritik sonuç tahmini yeni değildir (Xie 2022; ESI'siz model: Jung 2026). Katkımız, soruyu aynı seviye içindeki sıralamaya ve bir uyarı bütçesine çevirmektir.</li>
+        <li>Lojistik regresyon çok yakındır (0,889'a karşı 0,899).</li>
+        <li>80 yaş üstünde (0,851) ve sık başvuranlarda (0,876) model daha zayıftır.</li>
+        <li>ESI 3'teki kritik olayların yaklaşık %7'si en düşük önceliğe düşer; düşük puan güvence değildir.</li>
+        <li>Test seti dört model sürümünde de ölçüldü; plan depoya sonuçlardan sonra girdi.</li>
+        <li>Dış doğrulama yok. Türkiye verisiyle yeniden kalibrasyon gerekir. Klinik fayda gösterilmedi.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="figur">
+    <h2>Bulgular</h2>
+    <img src="../figurler/figur_a_orman.svg" alt="Figür A: alt gruplarda kritik olay AUROC değerleri, orman grafiği">
+    <p class="not" style="margin: 2.5mm 4mm 0; font-size: 9.6pt; color: #333"><b>Tüm test setinde:</b> AUROC kritik olay 0,899 (0,896 ile 0,903), yatış 0,862 (0,860 ile 0,864). Aynı başvurularda yalnız triaj seviyesine göre kazanç +0,095 (0,090 ile 0,100). Zamana göre ayrılmış doğrulamada 0,893.</p>
+  </div>
+
+  <div>
+    <div class="figur" style="margin-top: 1mm">
+      <img src="../figurler/figur_b_kalibrasyon_dikey.svg" alt="Figür B: kalibrasyon grafiği" style="width: 80mm; margin: 0 auto">
+    </div>
+    <h3>ESI 3 içinde öncelik düzeyleri (test seti)</h3>
+    <table>
+      <tr><th>Düzey</th><th>Pay</th><th>Kritik olay</th><th>Yatış</th></tr>
+      <tr><td>P1 (gizli risk)</td><td>%6,8</td><td>%8,0</td><td>%87</td></tr>
+      <tr><td>P2</td><td>%17,1</td><td>%4,4</td><td>%64</td></tr>
+      <tr><td>P3</td><td>%36,6</td><td>%1,1</td><td>%39</td></tr>
+      <tr><td>P4</td><td>%39,4</td><td>%0,3</td><td>%16</td></tr>
+    </table>
+    
+  </div>
+</main>
+
+<footer>
+  <div><b>Kaynaklar (açılıp okundu):</b> Xie F ve ark. Sci Data 2022;9:658 · Jung JW ve ark. Int J Med Inform 2026;222:106682 · Hanley JA, McNeil BJ. Radiology 1982;143:29 · Johnson A ve ark. MIMIC-IV-ED v2.2, PhysioNet 2023. Tam liste ve plandan sapmalar: depoda docs/bilimsel_iz.md</div>
+  <div><b>Araştırma prototipidir; klinik kullanım için onaylı değildir.</b> Analiz, kod ve bu poster Claude (Anthropic) ile birlikte hazırlandı. Demo: triaige.hemsefer.com · Kod: github.com/ahmad2431385/grupikibilimselhipotez</div>
+</footer>
+</body>
+</html>
