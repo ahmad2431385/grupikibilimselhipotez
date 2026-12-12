@@ -1,5 +1,7 @@
 # TriAIge: Triaj Öncelik Asistanı
 
+[![testler](https://github.com/ahmad2431385/grupikibilimselhipotez/actions/workflows/testler.yml/badge.svg)](https://github.com/ahmad2431385/grupikibilimselhipotez/actions/workflows/testler.yml)
+
 "Açık Verilerden Bilimsel Hipoteze" çalışmasının deposu. Acil serviste aynı triaj seviyesinde (sarı alan) bekleyen hastaları,
 triaj anında bilinen bilgilerle kritik olay ve yatış riskine göre sıralayan bir karar destek prototipi ve arkasındaki analiz.
 
@@ -135,5 +137,6 @@ MIMIC_PARQUET=synthetic/parquet MIMIC_OUT=synthetic/out python scripts/03_eda.py
 | `docs/hipotez_yonleri.md` | İlk hipotez adayları ve test planları |
 | `triage/`, `app/`, `tests/` | Triaj Öncelik Asistanı: veri hattı, eğitim, skorlama, sunucu ve arayüz, testler |
 | `web/` | Tanıtım sitesi ve oturum açma (Firebase Hosting) |
+| `SURUM_NOTLARI.md`, `LICENSE` | Sürüm notları; lisans (kod MIT, veri PhysioNet lisansında ve depoda yok) |
 | `DEVIR.md` | 12 Aralık öğlen tarihli devir notu (tarihsel kayıt; güncel durum bu dosyadadır) |
 | `outputs/shareable/` | Paylaşılabilir özet çıktılar (repoya yalnızca README girer) |

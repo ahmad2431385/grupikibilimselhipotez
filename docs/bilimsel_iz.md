@@ -134,6 +134,8 @@ Oysa bildirilen fark +0,095. Nedeni: ESI kaydı olmayan başvurular (triaj tablo
 Doğru karşılaştırma budur: **aynı hastalarda model yaklaşık 0,89, ESI 0,797, fark +0,095 (GA 0,090 ile 0,100).**
 Belgeler ve Figür A buna göre düzeltildi.
 
+**Servis yolu (12 Aralık, gerçek model v1.3 ile).** `scripts/servis_yolu_kontrolu.py`, sitenin kullandığı API ile modelin doğrudan skorlamasını 300 uydurma hastada karşılaştırır: farklı sonuç 0. Ortalama kritik risk düzeylere göre sıralı (P1 %11,1, P2 %4,5, P3 %1,1, P4 %0,35); vitaller kötüleşince risk artıyor (%0,6'dan %15,5'e). Bu, eğitimde ölçülen modelin canlıda aynı biçimde çalıştığını gösterir; başarı ölçümü değildir.
+
 **Yapılmayan.** Ham veriden, başka bir kişi ya da başka bir yazılımla ikinci bir yeniden hesaplama yapılmadı.
 Model kartına bir sayı baştan yanlış yazıldıysa bu denetim onu yakalayamaz. Ham veriye erişimi olan biri
 `triage/build_dataset.py` ve `triage/train.py` ile bütün sayıları yeniden üretebilir (yaklaşık 18 dakika); bu, yapılması gereken bir sonraki adımdır.
