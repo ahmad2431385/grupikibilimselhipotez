@@ -3,23 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>triAIge · Acil serviste bekleyen hastaları aciliyete göre sıralayan triaj öncelik asistanı</title>
-<meta name="description" content="Sarı alanda bekleyen hastaların aciliyetini triaj anındaki bilgilerle hesaplayan, gerekçesini gösteren klinik karar destek prototipi.">
+<title>triAIge: Acil servis için triaj öncelik asistanı</title>
+<meta name="description" content="triAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.">
 <link rel="icon" href="/assets/favicon.svg">
-<link rel="stylesheet" href="/assets/site.css?v=c573cf08c7">
-<script src="/assets/firebase-config.js?v=ad886cfa79"></script>
+<!--head:start-->
+<script>if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))location.replace("https://triaige.hemsefer.com"+location.pathname+location.search+location.hash)</script>
+<link rel="canonical" href="https://triaige.hemsefer.com/">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#5B21B6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="triAIge">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://triaige.hemsefer.com/">
+<meta property="og:title" content="triAIge: Acil servis için triaj öncelik asistanı">
+<meta property="og:description" content="triAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.">
+<meta property="og:image" content="https://triaige.hemsefer.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="triAIge: Acil servis için triaj öncelik asistanı">
+<meta name="twitter:description" content="triAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.">
+<meta name="twitter:image" content="https://triaige.hemsefer.com/assets/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"triAIge","alternateName":"Triaj Öncelik Asistanı","applicationCategory":"HealthApplication","operatingSystem":"Web","inLanguage":"tr","url":"https://triaige.hemsefer.com/","image":"https://triaige.hemsefer.com/assets/og.jpg","description":"triAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.","isAccessibleForFree":true,"codeRepository":"https://github.com/ahmad2431385/grupikibilimselhipotez","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script>
+<!--head:end-->
+<link rel="stylesheet" href="/assets/site.css?v=5895539991">
+<script src="/assets/firebase-config.js?v=c268ef80ea"></script>
 <script src="/assets/auth.js?v=fea48d113e"></script>
 </head>
 <body>
-<div id="nav"></div>
+<!--nav:start-->
+<div class="ribbon" role="note"><b>Araştırma prototipi.</b> Klinik kullanım için onaylı değildir. Demo yalnızca uydurma (sentetik) hastalarla çalışır.</div>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/" aria-label="triAIge ana sayfa"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#5B21B6"/><path d="M9 17h4l2-6 3 11 2-5h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">tri<i>AI</i>ge</span><span class="brand-desc">Triaj Öncelik Asistanı</span></a>
+  <button class="menu-btn" id="menuBtn" aria-label="Menü" aria-expanded="false" aria-controls="links"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <nav class="links" id="links" aria-label="Ana menü">
+    <a href="/#nasil">Nasıl çalışır</a>
+    <a href="/#ekranlar">Ekranlar</a>
+    <a href="/#sonuclar">Sonuçlar</a>
+    <a href="/hakkinda.html">Ürün hakkında</a>
+    <a href="/kvkk.html">KVKK</a>
+    <a href="/giris.html" id="navLogin">Giriş yap</a>
+    <button class="linkbtn" id="navLogout" hidden>Çıkış yap</button>
+    <a class="btn primary" href="/demo/">Demoyu dene</a>
+  </nav>
+</div></header>
+<!--nav:end-->
 
 <main>
 <section class="hero">
   <div class="wrap hero-top">
     <span class="eyebrow">Acil servis · klinik karar destek</span>
     <h1>Sarı alanda bekleyen 50 hastadan <span class="grad">hangisine önce bakılmalı?</span></h1>
-    <p class="lead">triAIge, triaj formundaki bilgilerden her hastanın <b>kritik olay riskini</b> ve <b>yatış olasılığını</b> hesaplar,
-      bekleme kuyruğunu canlı olarak sıralar ve gözden kaçabilecek yüksek riskli hastayı nedeniyle birlikte gösterir.</p>
+    <p class="lead">triAIge, acil servis için geliştirilmiş bir triaj öncelik asistanı: sarı alanda bekleyen 50 hastadan hangisine önce bakılmalı sorusunu veriyle yanıtlar.
+      Triaj formundaki bilgilerden her hastanın <b>kritik olay riskini</b> ve <b>yatış olasılığını</b> hesaplar, bekleme kuyruğunu canlı olarak sıralar ve gözden kaçabilecek yüksek riskli hastayı nedeniyle birlikte gösterir.</p>
     <div class="cta">
       <a class="btn primary lg" href="/demo/">Demoyu dene</a>
       <a class="btn ghost lg" href="#nasil">Nasıl çalışır?</a>
@@ -146,6 +182,15 @@
     </div>
     <p class="note">Kritik olay: gelişten sonraki 12 saat içinde yoğun bakım yatışı, damardan tansiyon destek ilacı, entübasyon ya da canlandırma ilacı gerekmesi veya 24 saat içinde ölüm.
       Sonuçlar tek merkezlidir; Türkiye'de henüz doğrulanmamıştır. Ayrıntılar: <a href="/hakkinda.html">Ürün hakkında</a>.</p>
+    <div class="sources" id="kaynaklar">
+      <h3>Açık kaynaklar</h3>
+      <ul>
+        <li><a href="https://github.com/ahmad2431385/grupikibilimselhipotez" target="_blank" rel="noopener">Kaynak kod, testler ve model kartı (GitHub)</a></li>
+        <li><a href="https://physionet.org/content/mimic-iv-ed/2.2/" target="_blank" rel="noopener">Veri seti: MIMIC-IV-ED 2.2 (PhysioNet)</a></li>
+        <li><a href="https://doi.org/10.1038/s41597-022-01782-9" target="_blank" rel="noopener">MIMIC-IV-ED üzerinde acil servis tahmin modelleri için karşılaştırma çalışması (Xie ve ark., Scientific Data, 2022)</a></li>
+        <li><a href="https://doi.org/10.1186/s13054-019-2351-7" target="_blank" rel="noopener">Triaj anındaki bilgilerle makine öğrenmesi ve ESI karşılaştırması (Raita ve ark., Critical Care, 2019)</a></li>
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -174,7 +219,21 @@
 </section>
 </main>
 
-<div id="footer"></div>
-<script src="/assets/site.js?v=517d10864f"></script>
+<!--footer:start-->
+<footer><div class="wrap">
+  <div><a class="brand" href="/" style="color:#fff" aria-label="triAIge ana sayfa"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#5B21B6"/><path d="M9 17h4l2-6 3 11 2-5h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">tri<i>AI</i>ge</span><span class="brand-desc">Triaj Öncelik Asistanı</span></a>
+    <p style="margin-top:14px">Acil serviste bekleyen hastaların aciliyetini triaj anındaki bilgilerle sıralayan, açıklanabilir bir klinik karar destek prototipi.</p>
+    <p class="share"><span>Paylaş:</span>
+      <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Ftriaige.hemsefer.com%2F&amp;text=triAIge%3A%20acil%20servis%20i%C3%A7in%20triaj%20%C3%B6ncelik%20asistan%C4%B1" target="_blank" rel="noopener">X</a>
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftriaige.hemsefer.com%2F" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://wa.me/?text=triAIge%3A%20acil%20servis%20i%C3%A7in%20triaj%20%C3%B6ncelik%20asistan%C4%B1%20https%3A%2F%2Ftriaige.hemsefer.com%2F" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="mailto:?subject=triAIge%3A%20acil%20servis%20i%C3%A7in%20triaj%20%C3%B6ncelik%20asistan%C4%B1&amp;body=https%3A%2F%2Ftriaige.hemsefer.com%2F">E-posta</a></p></div>
+  <div><h2 class="fh">Ürün</h2><ul><li><a href="/#nasil">Nasıl çalışır</a></li><li><a href="/#ekranlar">Ekranlar</a></li><li><a href="/#sonuclar">Sonuçlar</a></li><li><a href="/hakkinda.html">Ürün hakkında</a></li><li><a href="/demo/">Demo</a></li></ul></div>
+  <div><h2 class="fh">Kaynaklar</h2><ul><li><a href="https://github.com/ahmad2431385/grupikibilimselhipotez" target="_blank" rel="noopener">Kaynak kod (GitHub)</a></li><li><a href="https://physionet.org/content/mimic-iv-ed/2.2/" target="_blank" rel="noopener">Veri seti: MIMIC-IV-ED (PhysioNet)</a></li></ul>
+    <h2 class="fh" style="margin-top:18px">Yasal</h2><ul><li><a href="/kvkk.html">KVKK aydınlatma metni</a></li><li><a href="/gizlilik.html">Gizlilik politikası</a></li><li><a href="/cerez.html">Çerez politikası</a></li><li><a href="/kosullar.html">Kullanım koşulları</a></li></ul></div>
+  <div class="fine">© 2026 triAIge · Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. Model, PhysioNet üzerinden erişilen MIMIC-IV verisiyle geliştirilmiştir; sitede hiçbir gerçek hasta verisi bulunmaz.</div>
+</div></footer>
+<!--footer:end-->
+<script src="/assets/site.js?v=7f4f713218"></script>
 </body>
 </html>

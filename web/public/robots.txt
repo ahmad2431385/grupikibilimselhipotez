@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /demo/
+Disallow: /giris.html
+
+Sitemap: https://triaige.hemsefer.com/sitemap.xml
