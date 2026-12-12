@@ -48,8 +48,8 @@ html = html.replace(
   '<div class="top-actions">',
   '<div class="top-actions">\n    <a class="btn ghost" href="/" title="Tanıtım sitesine dön">Site</a>\n    <button class="btn ghost" id="signOutBtn" hidden>Çıkış</button>',
 );
-must(html.includes("<title>triAIge · Triaj Öncelik Asistanı</title>"), "sayfa başlığı");
-html = html.replace("<title>triAIge · Triaj Öncelik Asistanı</title>", '<title>Demo · triAIge</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">\n<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">\n' + HOST_REDIRECT);
+must(html.includes("<title>TriAIge · Triaj Öncelik Asistanı</title>"), "sayfa başlığı");
+html = html.replace("<title>TriAIge · Triaj Öncelik Asistanı</title>", '<title>Demo · TriAIge</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">\n<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">\n' + HOST_REDIRECT);
 writeFileSync(join(demo, "index.html"), html);
 
 // Sabit menü, alt bilgi ve <head> ekleri: her site sayfasının içine yazılır (işaretler arasını yeniler).
@@ -65,7 +65,7 @@ for (const f of readdirSync(pub).filter((x) => x.endsWith(".html"))) {
   const file = join(pub, f);
   let t = readFileSync(file, "utf8");
   const path = f === "index.html" ? "/" : "/" + f;
-  const title = (t.match(/<title>([^<]*)<\/title>/) || [])[1] || "triAIge";
+  const title = (t.match(/<title>([^<]*)<\/title>/) || [])[1] || "TriAIge";
   const description = (t.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "Acil serviste bekleyen hastaları aciliyete göre sıralayan triaj öncelik asistanı.";
   const index = !/<meta name="robots" content="noindex"/.test(t) && f !== "404.html";
   t = setBlock(t, "head", head({ path, title, description, index }), (x, b) => x.replace(/(<link rel="icon"[^>]*>)/, (m) => m + "\n" + b));

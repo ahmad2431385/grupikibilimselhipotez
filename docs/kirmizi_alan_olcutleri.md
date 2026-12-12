@@ -1,4 +1,4 @@
-# triAIge: kırmızı alan ölçütleri (kural katmanı)
+# TriAIge: kırmızı alan ölçütleri (kural katmanı)
 
 Durum: **Onaylandı** (12 Aralık 2026, seçenek a: SpO₂ 92 altı). Uygulama: `triage/kurallar.py`, test: `tests/test_akis.py::test_onayli_olcutler`.
 Kapsam: yalnız 18 yaş ve üzeri. Çocuk hastada bu erişkin eşikleri uygulanmaz, alanı hemşire seçer.
