@@ -26,9 +26,9 @@
 <meta name="twitter:image" content="https://triaige.hemsefer.com/assets/og.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"triAIge","alternateName":"Triaj Öncelik Asistanı","applicationCategory":"HealthApplication","operatingSystem":"Web","inLanguage":"tr","url":"https://triaige.hemsefer.com/","image":"https://triaige.hemsefer.com/assets/og.jpg","description":"triAIge, acil servis için triaj öncelik asistanı: sarı alanda bekleyen hastaların kritik olay riskini ve yatış olasılığını hesaplar, kuyruğu sıralar, gerekçesini gösterir.","isAccessibleForFree":true,"codeRepository":"https://github.com/ahmad2431385/grupikibilimselhipotez","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script>
 <!--head:end-->
-<link rel="stylesheet" href="/assets/site.css?v=5895539991">
-<script src="/assets/firebase-config.js?v=c268ef80ea"></script>
-<script src="/assets/auth.js?v=fea48d113e"></script>
+<link rel="stylesheet" href="/assets/site.css?v=7782f6146e">
+<script src="/assets/firebase-config.js?v=3066382899"></script>
+<script src="/assets/auth.js?v=05f6453187"></script>
 </head>
 <body>
 <!--nav:start-->
@@ -60,7 +60,7 @@
       <a class="btn primary lg" href="/demo/">Demoyu dene</a>
       <a class="btn ghost lg" href="#nasil">Nasıl çalışır?</a>
     </div>
-    <p class="cta-note">Ücretsiz · yalnızca uydurma hastalarla çalışır · son karar her zaman klinisyenindir</p>
+    <p class="cta-note">Ücretsiz<span data-guest hidden> · kayıt olmadan denenebilir</span> · yalnızca uydurma hastalarla çalışır · son karar her zaman klinisyenindir</p>
   </div>
   <div class="wrap">
     <figure class="browser">
@@ -68,8 +68,8 @@
       <img src="/assets/img/kuyruk.webp?v=a74ff3976b" width="2880" height="1800" alt="Bekleme kuyruğu ekranı: hastalar öncelik düzeyine göre sıralı, seçili hastanın risk ve gerekçeleri sağda">
     </figure>
     <div class="stats">
-      <div class="stat"><b>0,899</b><span>kritik hastayı ayırt etme başarısı (AUROC, 1 = kusursuz). Yalnız triaj seviyesiyle: 0,797</span></div>
-      <div class="stat"><b>25. → 7.</b><span>50 kişilik kuyrukta kritik hastanın ortanca sırası: geliş sırasıyla 25., triAIge ile 7.</span></div>
+      <div class="stat"><b>0,899</b><span>kritik hastayı ayırt etme başarısı (AUROC, 1 = kusursuz). Yalnız hemşirenin verdiği triaj seviyesiyle: 0,797; aradaki fark +0,095</span></div>
+      <div class="stat"><b>25. → 7.</b><span>50 kişilik kuyrukta kritik hastanın ortanca sırası: rastgele sırada 25., triAIge ile 7.</span></div>
       <div class="stat"><b>%6,8</b><span>sarı alanda “gizli yüksek risk” uyarısı alan hasta oranı</span></div>
       <div class="stat"><b>102.248</b><span>modelin hiç görmediği, sınamada kullanılan acil başvurusu</span></div>
     </div>
@@ -166,7 +166,8 @@
         <thead><tr><th>Ölçüt (AUROC, 1 = kusursuz)</th><th class="num">Kritik olay</th><th class="num">Yatış</th></tr></thead>
         <tbody>
           <tr class="hl"><td>triAIge</td><td class="num">0,899</td><td class="num">0,862</td></tr>
-          <tr><td>Yalnızca triaj seviyesi (ABD ölçeği ESI)</td><td class="num">0,797</td><td class="num">0,709</td></tr>
+          <tr><td>Yalnızca hemşirenin verdiği triaj seviyesi (ESI)</td><td class="num">0,797</td><td class="num">0,709</td></tr>
+          <tr><td>Fark (triaj seviyesi kaydı olan başvurularda)</td><td class="num">+0,095</td><td class="num">+0,153</td></tr>
           <tr><td>Sonraki yıllarda sınama (2018+)</td><td class="num">0,893</td><td class="num">0,862</td></tr>
         </tbody>
       </table>
@@ -182,6 +183,7 @@
     </div>
     <p class="note">Kritik olay: gelişten sonraki 12 saat içinde yoğun bakım yatışı, damardan tansiyon destek ilacı, entübasyon ya da canlandırma ilacı gerekmesi veya 24 saat içinde ölüm.
       Sonuçlar tek merkezlidir; Türkiye'de henüz doğrulanmamıştır. Ayrıntılar: <a href="/hakkinda.html">Ürün hakkında</a>.</p>
+    <p class="note"><b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan beş basamaklı triaj ölçeğidir (1 en acil). Bu sitede “sarı alan” denen grup, o verideki ESI 3 hastalarıdır; ESI 2 ise bir üst aciliyet seviyesidir. Bu eşleşme yaklaşıktır, birebir değildir: model Türkiye'deki kırmızı, sarı, yeşil alan uygulamasıyla henüz sınanmamıştır.</p>
     <div class="sources" id="kaynaklar">
       <h3>Açık kaynaklar</h3>
       <ul>
@@ -212,7 +214,7 @@
 <section>
   <div class="wrap">
     <div class="band">
-      <div><h2>Demoyu kendiniz deneyin</h2><p>Ücretsiz hesap açın; 50 uydurma hastalık bir sarı alan sizi bekliyor.</p></div>
+      <div><h2>Demoyu kendiniz deneyin</h2><p><span data-noguest>Ücretsiz hesap açın;</span><span data-guest hidden>Kayıt olmadan ya da ücretsiz hesapla girin;</span> 50 uydurma hastalık bir sarı alan sizi bekliyor.</p></div>
       <a class="btn primary" href="/demo/">Demoyu başlat</a>
     </div>
   </div>
@@ -234,6 +236,6 @@
   <div class="fine">© 2026 triAIge · Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. Model, PhysioNet üzerinden erişilen MIMIC-IV verisiyle geliştirilmiştir; sitede hiçbir gerçek hasta verisi bulunmaz.</div>
 </div></footer>
 <!--footer:end-->
-<script src="/assets/site.js?v=7f4f713218"></script>
+<script src="/assets/site.js?v=2a02ae20af"></script>
 </body>
 </html>

@@ -25,9 +25,9 @@
 <meta name="twitter:description" content="Triaj Öncelik Asistanı'nın neyi tahmin ettiği, hangi veriyle geliştirildiği, nasıl doğrulandığı ve sınırları.">
 <meta name="twitter:image" content="https://triaige.hemsefer.com/assets/og.jpg">
 <!--head:end-->
-<link rel="stylesheet" href="/assets/site.css?v=5895539991">
-<script src="/assets/firebase-config.js?v=c268ef80ea"></script>
-<script src="/assets/auth.js?v=fea48d113e"></script>
+<link rel="stylesheet" href="/assets/site.css?v=7782f6146e">
+<script src="/assets/firebase-config.js?v=3066382899"></script>
+<script src="/assets/auth.js?v=05f6453187"></script>
 </head>
 <body>
 <!--nav:start-->
@@ -92,7 +92,7 @@
 
   <h2 id="dogrulama">Nasıl doğrulandı?</h2>
   <ul>
-    <li><b>Hasta bazlı ayrım:</b> eğitim %65, kalibrasyon %10, test %25. Aynı hasta iki tarafa düşmez; test seti yalnızca bir kez açıldı.</li>
+    <li><b>Hasta bazlı ayrım:</b> eğitim %65, kalibrasyon %10, test %25. Aynı hasta iki tarafa düşmez. Ayar seçimi test setine bakılmadan yapıldı; test seti dört sürümün (v1 ile v1.3 arası) her birinde ölçüldü.</li>
     <li><b>Zaman bazlı sınama:</b> 2016'ya kadarki hastalarla eğitilen model, 2018 ve sonrasındaki hastalarda sınandı.</li>
     <li><b>Sızıntı denetimi:</b> geçmiş bilgiler yalnızca triaj anında gerçekten bitmiş olaylardan hesaplanır. Sonuçlar rastgele karıştırıldığında model hiçbir şey öğrenemiyor (AUROC 0,51).</li>
     <li><b>Permütasyon testi:</b> model en çok vital bulgulara ve şikâyete dayanıyor; bu klinik olarak beklenen bir sonuçtur.</li>
@@ -100,16 +100,19 @@
   <table>
     <tr><th>Ölçüt (test seti)</th><th>Kritik olay</th><th>Yatış</th></tr>
     <tr><td>AUROC, model</td><td><b>0,899</b> (%95 GA 0,896–0,903)</td><td><b>0,862</b> (0,860–0,864)</td></tr>
-    <tr><td>AUROC, yalnızca triaj seviyesi (ESI)</td><td>0,797</td><td>0,709</td></tr>
+    <tr><td>AUROC, yalnızca hemşirenin verdiği triaj seviyesi (ESI)</td><td>0,797</td><td>0,709</td></tr>
+    <tr><td>Fark, triaj seviyesi kaydı olan başvurularda (eşleştirilmiş, %95 GA)</td><td>+0,095 (0,090–0,100)</td><td>+0,153 (0,150–0,156)</td></tr>
     <tr><td>AUROC, 2018 ve sonrası</td><td>0,893</td><td>0,862</td></tr>
     <tr><td>Kalibrasyon eğimi (ideal 1)</td><td>0,99</td><td>1,00</td></tr>
     <tr><td>Kadın / erkek AUROC</td><td>0,904 / 0,892</td><td>0,860 / 0,861</td></tr>
   </table>
 
+  <p class="note"><b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan beş basamaklı triaj ölçeğidir (1 en acil). Bu sitede “sarı alan” denen grup, o verideki ESI 3 hastalarıdır; ESI 2 ise bir üst aciliyet seviyesidir. Bu eşleşme yaklaşıktır, birebir değildir: model Türkiye'deki kırmızı, sarı, yeşil alan uygulamasıyla henüz sınanmamıştır.</p>
+
   <h2 id="oncelik">Öncelik düzeyleri</h2>
   <table>
     <tr><th>Düzey</th><th>Hedef süre</th><th>Ne zaman?</th></tr>
-    <tr><td><span class="lv lv1">P1</span> Gizli yüksek risk</td><td>10 dk</td><td>Riski, kırmızı alana yakın (ESI 2) hastaların ortalamasına ulaşan sarı alan hastası. Sarı alanın en fazla %10'u.</td></tr>
+    <tr><td><span class="lv lv1">P1</span> Gizli yüksek risk</td><td>10 dk</td><td>Riski, bir üst aciliyet seviyesindeki (ESI 2) hastaların ortalamasına ulaşan sarı alan hastası. Sarı alanın en fazla %10'u.</td></tr>
     <tr><td><span class="lv lv2">P2</span> Çok öncelikli</td><td>30 dk</td><td>Öncelik puanı sarı alanın üst %25'inde.</td></tr>
     <tr><td><span class="lv lv3">P3</span> Öncelikli</td><td>60 dk</td><td>Orta %35.</td></tr>
     <tr><td><span class="lv lv4">P4</span> Standart</td><td>120 dk</td><td>Kalan hastalar. Hedef süreyi aşan P3/P4 hasta bir düzey yükselir.</td></tr>
@@ -127,7 +130,7 @@
   <h2 id="durum">Yasal durum</h2>
   <div class="callout"><b>Bu ürün bir araştırma prototipidir.</b> Tıbbi cihaz olarak onaylanmamıştır ve CE işareti yoktur. Klinik kararlarda kullanılmamalıdır.
     Klinik kullanıma geçiş, Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) düzenlemeleri ve AB Tıbbi Cihaz Tüzüğü (MDR) kapsamında değerlendirme, klinik araştırma ve etik kurul onayı gerektirir.</div>
-  <p>Sorular ve iş birliği önerileri için: <a href="mailto:iletisim@ornek.com">iletisim@ornek.com</a> <span class="note">(yayından önce gerçek adresle değiştirilecek)</span></p>
+  <p>Kaynak kod ve belgeler herkese açıktır: <a href="https://github.com/ahmad2431385/grupikibilimselhipotez" target="_blank" rel="noopener">GitHub deposu</a>. Sorular ve öneriler için depoda bir kayıt (issue) açabilirsiniz.</p>
 </div>
 </main>
 <!--footer:start-->
@@ -145,6 +148,6 @@
   <div class="fine">© 2026 triAIge · Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. Model, PhysioNet üzerinden erişilen MIMIC-IV verisiyle geliştirilmiştir; sitede hiçbir gerçek hasta verisi bulunmaz.</div>
 </div></footer>
 <!--footer:end-->
-<script src="/assets/site.js?v=7f4f713218"></script>
+<script src="/assets/site.js?v=2a02ae20af"></script>
 </body>
 </html>

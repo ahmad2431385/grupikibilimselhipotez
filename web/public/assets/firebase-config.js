@@ -11,4 +11,7 @@ window.FIREBASE_CONFIG = {
   // Google ile giriş yalnızca Firebase konsolunda "Authorized domains" listesine eklenmiş adreslerde çalışır.
   // Listede olmayan adreste düğme hata verir; bu yüzden düğme yalnızca burada sayılan adreslerde gösterilir.
   googleHosts: ["localhost", "127.0.0.1"],
+  // Kayıtsız giriş ("Kayıt olmadan dene"): Firebase konsolunda Authentication → Sign-in method → Anonymous açık olmalı.
+  // Kapalıyken bunu false yapın; düğme ve ilgili yazılar sitede görünmez.
+  guest: true,
 };

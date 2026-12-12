@@ -224,7 +224,7 @@ table.simple th,table.audit th{font-size:11.5px;color:var(--muted);text-transfor
 table.simple td.num{text-align:right}
 .card-h{font-size:14px;margin:18px 0 8px}
 .bars{display:flex;flex-direction:column;gap:5px;margin-bottom:16px}
-.bars .row{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;font-size:12.5px}
+.bars .row{display:grid;grid-template-columns:132px 1fr 56px;gap:10px;align-items:center;font-size:12.5px}
 .bars .track{height:12px;background:#F1F5F9;border-radius:4px;overflow:hidden}
 .bars .fill{height:100%;background:var(--brand2);border-radius:4px}
 .bars .fill.base{background:#94A3B8}
@@ -329,3 +329,34 @@ a.btn{text-decoration:none}
 /* Sıkıştırma yalnız kuyruk tablosunda; ayrıntı panelinde şikâyetler tam görünür */
 .detail .chips{flex-wrap:wrap;max-width:none;overflow:visible}
 .detail .chips .chip,.detail .chips .chip:first-child{flex:none;max-width:none;white-space:normal}
+
+/* Kayıt düzeltme */
+.edits{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.edits li{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:#FAFAFB}
+.edit-when{font-size:12px;color:var(--muted);margin-bottom:4px}
+.edit-what{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:12.5px}
+.edit-what span{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.presets[hidden]{display:none}
+#triageForm select:disabled{background:#F1F5F9;color:var(--muted)}
+
+/* Sunucu kapalıyken: bağlantı şeridi ve ekran görüntülü tur */
+#connBar{position:sticky;top:0;z-index:60;background:#7C2D12;color:#fff;text-align:center;font-size:13px;padding:7px 12px}
+#tour{position:fixed;inset:0;z-index:1000;overflow:auto;background:#F8FAFC}
+.tour-in{max-width:980px;margin:0 auto;padding:32px 20px 60px}
+.tour-head{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 28px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.tour-badge{display:inline-block;background:#FEF3C7;color:#78350F;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;margin-bottom:10px}
+.tour-head h2{margin:0 0 8px;font-size:24px}
+.tour-head p{margin:0 0 16px;color:#334155;font-size:15px;line-height:1.55;max-width:70ch}
+.tour-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tour-actions .muted{font-size:12.5px}
+.tour-step{margin:28px 0 0}
+.tour-step figcaption{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.tour-step figcaption span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand,#5B21B6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.tour-step figcaption p{margin:2px 0 0;color:#475569;font-size:14px}
+.tour-step img{display:block;max-width:100%;max-height:640px;width:auto;height:auto;margin:0 auto;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.08);background:#fff}
+.tour-note{margin:24px 0 0;color:var(--muted);font-size:12.5px;text-align:center}
+
+.olcut{margin:8px 0 0;padding-left:18px}
+.olcut li{margin:2px 0}
+.olcut{columns:2;column-gap:28px;font-size:12.5px}
+.pv-floor{margin-top:4px;color:#9A3412;font-weight:600}

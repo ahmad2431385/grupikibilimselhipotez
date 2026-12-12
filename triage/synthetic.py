@@ -133,3 +133,37 @@ def _add_dx(rng: random.Random, rec: dict) -> None:
 def make_queue(n: int = 50, seed: int = 7, area: str = "sari") -> list[dict]:
     rng = random.Random(seed)
     return [make_patient(rng, i + 1, area=area) for i in range(n)]
+
+
+# İnce gizli risk örnekleri (uydurma): tek tek bakıldığında hiçbir vitali alarm vermeyen, ama model skorunun
+# yüksek çıktığı hastalar. Demoda "gizli risk" uyarısının neye yaradığını göstermek için kullanılır.
+INCE_RISK_ORNEKLERI = [
+    dict(senaryo="İnce gizli risk: genel durum bozukluğu", sex="K", age=82, arrival="ambulans", complaints=["halsizlik", "genel_durum_bozuklugu"],
+         temp_c=37.4, heart_rate=104, resp_rate=22, spo2=94, sbp=104, dbp=58, pain=2, prior_visits_365=3, prior_visits_30=1, prior_admits_365=2,
+         prior_critical_365=0, days_since_last_visit=24, med_count=7, med_diuretic=1, med_anticoag=1, dx_kalp_yetmezligi=1, dx_kronik_bobrek=1),
+    dict(senaryo="İnce gizli risk: melena", sex="E", age=74, arrival="ayakta", complaints=["melena", "halsizlik"],
+         temp_c=36.7, heart_rate=108, resp_rate=18, spo2=97, sbp=102, dbp=60, pain=2, prior_visits_365=1, prior_visits_30=0, prior_admits_365=0,
+         prior_critical_365=0, days_since_last_visit=140, med_count=4, med_anticoag=1, dx_aritmi=1),
+    dict(senaryo="İnce gizli risk: ateş ve nefes darlığı", sex="K", age=68, arrival="ayakta", complaints=["ates", "oksuruk", "nefes_darligi"],
+         temp_c=38.7, heart_rate=112, resp_rate=23, spo2=93, sbp=124, dbp=72, pain=3, prior_visits_365=2, prior_visits_30=0, prior_admits_365=1,
+         prior_critical_365=0, days_since_last_visit=75, med_count=5, med_insulin=0, dx_diyabet=1, dx_koah_astim=1),
+    dict(senaryo="İnce gizli risk: hiperglisemi", sex="K", age=79, arrival="ayakta", complaints=["hiperglisemi", "halsizlik", "bulanti_kusma"],
+         temp_c=36.9, heart_rate=110, resp_rate=24, spo2=96, sbp=106, dbp=60, pain=2, prior_visits_365=2, prior_visits_30=0, prior_admits_365=1,
+         prior_critical_365=0, days_since_last_visit=60, med_count=6, med_insulin=1, dx_diyabet=1, dx_kronik_bobrek=1),
+    dict(senaryo="İnce gizli risk: nefes darlığı ve ödem", sex="K", age=77, arrival="ayakta", complaints=["nefes_darligi", "bacak_sisligi"],
+         temp_c=36.6, heart_rate=98, resp_rate=22, spo2=93, sbp=142, dbp=84, pain=1, prior_visits_365=3, prior_visits_30=1, prior_admits_365=2,
+         prior_critical_365=0, days_since_last_visit=30, med_count=6, med_diuretic=1, med_antihypertensive=1, dx_kalp_yetmezligi=1),
+    dict(senaryo="İnce gizli risk: karın ağrısı", sex="E", age=66, arrival="ayakta", complaints=["karin_agrisi", "bulanti_kusma"],
+         temp_c=37.9, heart_rate=106, resp_rate=20, spo2=97, sbp=110, dbp=64, pain=8, prior_visits_365=0, prior_visits_30=0, prior_admits_365=0,
+         prior_critical_365=0, days_since_last_visit=None, med_count=None),
+]
+
+
+def make_subtle(rng: random.Random, pid: int, area: str = "sari") -> dict:
+    """İnce gizli risk örneklerinden birini, yaşı ve adı biraz değiştirerek üretir (vitaller aynen kalır)."""
+    t = dict(rng.choice(INCE_RISK_ORNEKLERI))
+    t["complaints"] = list(t["complaints"])
+    t["age"] += rng.randint(-2, 2)
+    sex = t["sex"]
+    return {"id": f"S-{pid:04d}", "ad": f"{rng.choice(FIRST_E if sex == 'E' else FIRST_K)} {rng.choice(SURNAME_INITIALS)}.",
+            "alan": area, "bekleme_dk": 0, **t}

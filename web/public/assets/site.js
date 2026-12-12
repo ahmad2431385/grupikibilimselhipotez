@@ -10,6 +10,11 @@
     });
   }
 
+  // Kayıtsız giriş açıksa ilgili yazılar görünür (data-guest), kapalıysa hesap gerektiren yazılar (data-noguest).
+  var guest = !!(window.TriajAuth && TriajAuth.guestEnabled);
+  [].forEach.call(document.querySelectorAll("[data-guest]"), function (el) { el.hidden = !guest; });
+  [].forEach.call(document.querySelectorAll("[data-noguest]"), function (el) { el.hidden = guest; });
+
   // Oturum durumuna göre menü
   if (window.TriajAuth && !TriajAuth.preview) {
     TriajAuth.onUser(function (u) {

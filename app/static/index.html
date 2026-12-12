@@ -16,8 +16,8 @@
     </div>
   </div>
   <div class="top-actions">
-    <label class="switch" title="Bekleme salonuna her 40 saniyede bir sentetik hasta gelir">
-      <input type="checkbox" id="liveToggle"><span class="slider"></span><span>Canlı akış</span>
+    <label class="switch" title="Servis işliyormuş gibi: yaklaşık 45 saniyede bir hekim bir hastayı muayeneye alır ve yeni bir uydurma hasta gelir. Açtığınız hasta alınmaz.">
+      <input type="checkbox" id="liveToggle" checked><span class="slider"></span><span>Canlı akış</span>
     </label>
     <span class="clock" id="clock">--:--</span>
     <button class="btn ghost" id="alertsBtn" title="Gizli yüksek risk uyarıları">Uyarılar <b class="badge" id="alertsCount" hidden>0</b></button>
@@ -27,9 +27,9 @@
   </div>
 </header>
 
-<div class="disclaimer" role="note" title="Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.">
+<div class="disclaimer" role="note" title="Kırmızı, sarı, yeşil alan kararını model vermez. Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.">
   <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-  <span><b>Araştırma prototipi</b> · klinik kullanım için onaylı değildir · hastaların tümü uydurmadır, <b>gerçek hasta bilgisi girmeyin</b> · skor öneridir, karar klinisyenindir</span>
+  <span><b>Araştırma prototipi</b>, klinik kullanım için onaylı değildir · hastalar uydurmadır, <b>gerçek hasta bilgisi girmeyin</b> · <b>alanı</b> triaj hemşiresi ve kırmızı alan ölçütleri belirler; model alan içindeki sırayı önerir ve gözden kaçabilecek riski işaretler</span>
 </div>
 
 <main class="layout">
@@ -85,7 +85,7 @@
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-head">
-    <div><h2>Yeni triaj kaydı</h2><p class="muted">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
+    <div><h2 id="drawerTitle">Yeni triaj kaydı</h2><p class="muted" id="drawerSub">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
     <button class="icon-btn" id="drawerClose" aria-label="Kapat">✕</button>
   </div>
   <form id="triageForm" class="drawer-body" autocomplete="off">

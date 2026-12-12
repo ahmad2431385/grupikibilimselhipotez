@@ -122,6 +122,7 @@ MIMIC_PARQUET=synthetic/parquet MIMIC_OUT=synthetic/out python scripts/03_eda.py
 | `scripts/pilot_ed/` | MIMIC-IV-ED pilot betikleri (şema, dağılımlar, pilot testler, sızıntı kontrolü) |
 | `scripts/figurler.py` | Poster figürlerini model kartındaki toplu sayılardan çizer |
 | `scripts/tutarlilik_kontrolu.py` | Model kartındaki sayıları birbirine karşı sınar (ham veri gerekmez) |
+| `docs/kirmizi_alan_olcutleri.md` | Kırmızı alan ölçütleri: kaynaklar, gerekçeler, veriyle betimsel kontrol (`triage/kurallar.py`) |
 | `docs/bilimsel_iz.md` | Sekiz adım, plan sapmaları, karşılaştırmalar, özgünlük, sınırlılıklar |
 | `docs/urun_triage_oncelik.md` | Ürün belgesi: ne yapar, sonuçlar, arayüz |
 | `docs/model_card_triage_v1.json` | Model kartı: bütün toplu başarı ölçütleri |

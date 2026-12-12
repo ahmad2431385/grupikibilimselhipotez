@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <script>if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname))location.replace("https://triaige.hemsefer.com"+location.pathname+location.search+location.hash)</script>
-<link rel="stylesheet" href="/demo/styles.css?v=b4c108b2f5">
+<link rel="stylesheet" href="/demo/styles.css?v=72f7cb51ea">
 </head>
 <body>
 <header class="topbar">
@@ -22,8 +22,8 @@
   <div class="top-actions">
     <a class="btn ghost" href="/" title="Tanıtım sitesine dön">Site</a>
     <button class="btn ghost" id="signOutBtn" hidden>Çıkış</button>
-    <label class="switch" title="Bekleme salonuna her 40 saniyede bir sentetik hasta gelir">
-      <input type="checkbox" id="liveToggle"><span class="slider"></span><span>Canlı akış</span>
+    <label class="switch" title="Servis işliyormuş gibi: yaklaşık 45 saniyede bir hekim bir hastayı muayeneye alır ve yeni bir uydurma hasta gelir. Açtığınız hasta alınmaz.">
+      <input type="checkbox" id="liveToggle" checked><span class="slider"></span><span>Canlı akış</span>
     </label>
     <span class="clock" id="clock">--:--</span>
     <button class="btn ghost" id="alertsBtn" title="Gizli yüksek risk uyarıları">Uyarılar <b class="badge" id="alertsCount" hidden>0</b></button>
@@ -33,9 +33,9 @@
   </div>
 </header>
 
-<div class="disclaimer" role="note" title="Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.">
+<div class="disclaimer" role="note" title="Kırmızı, sarı, yeşil alan kararını model vermez. Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.">
   <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-  <span><b>Araştırma prototipi</b> · klinik kullanım için onaylı değildir · hastaların tümü uydurmadır, <b>gerçek hasta bilgisi girmeyin</b> · skor öneridir, karar klinisyenindir</span>
+  <span><b>Araştırma prototipi</b>, klinik kullanım için onaylı değildir · hastalar uydurmadır, <b>gerçek hasta bilgisi girmeyin</b> · <b>alanı</b> triaj hemşiresi ve kırmızı alan ölçütleri belirler; model alan içindeki sırayı önerir ve gözden kaçabilecek riski işaretler</span>
 </div>
 
 <main class="layout">
@@ -91,7 +91,7 @@
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-head">
-    <div><h2>Yeni triaj kaydı</h2><p class="muted">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
+    <div><h2 id="drawerTitle">Yeni triaj kaydı</h2><p class="muted" id="drawerSub">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
     <button class="icon-btn" id="drawerClose" aria-label="Kapat">✕</button>
   </div>
   <form id="triageForm" class="drawer-body" autocomplete="off">
@@ -197,10 +197,10 @@
 
 <div class="toast" id="toast" hidden></div>
 <script>window.TRIAGE_AUTH_READY = new Promise((r) => (window.__authResolve = r));</script>
-<script src="/assets/firebase-config.js?v=c268ef80ea"></script>
-<script src="/assets/auth.js?v=fea48d113e"></script>
+<script src="/assets/firebase-config.js?v=3066382899"></script>
+<script src="/assets/auth.js?v=05f6453187"></script>
 <script>TriajAuth.guardDemo();</script>
-<script src="/demo/app.js?v=31f517b793"></script>
+<script src="/demo/app.js?v=1b2575aa86"></script>
 <script src="/assets/demo-shell.js?v=ba4450b116"></script>
 </body>
 </html>

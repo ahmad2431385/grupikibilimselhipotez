@@ -10,6 +10,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -46,6 +47,8 @@ const ERR = {
   "auth/user-disabled": "Bu hesap devre dışı bırakılmış.",
   "auth/missing-email": "E-posta adresinizi yazın.",
   "auth/network-request-failed": "Ağ bağlantısı kurulamadı.",
+  "auth/admin-restricted-operation": "Kayıtsız giriş şu an kapalı. Lütfen hesap oluşturun ya da giriş yapın.",
+  "auth/operation-not-allowed": "Kayıtsız giriş şu an kapalı. Lütfen hesap oluşturun ya da giriş yapın.",
 };
 // Uygulama içi tarayıcılar (Instagram, WhatsApp, Facebook vb.) Google penceresini açamaz.
 const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent || "");
@@ -82,6 +85,11 @@ let googleBusy = false;
 
 window.TriajAuth = {
   preview,
+  // Kayıtsız (misafir) giriş: Firebase "Anonymous" sağlayıcısı açıksa firebase-config.js içinde guest: true yapılır.
+  guestEnabled: !preview && cfg.guest === true,
+  async guest() {
+    return signInAnonymously(auth);
+  },
   onUser,
   message: msg,
   safeNext,
@@ -128,14 +136,16 @@ window.TriajAuth = {
     if (preview) { resolve(null); return; }
     const toLogin = () => location.replace("/giris.html?next=" + encodeURIComponent(location.pathname));
     window.TRIAGE_ON_UNAUTHORIZED = toLogin;
-    let first = true;
+    let first = true, wait = null;
     onAuthStateChanged(auth, (u) => {
+      clearTimeout(wait);
       if (u) {
         if (first) resolve(() => u.getIdToken());
         first = false;
-        document.documentElement.dataset.user = u.email || "";
+        document.documentElement.dataset.user = u.isAnonymous ? "misafir" : u.email || "";
       } else {
-        toLogin();
+        // Yeni açılan sekmede oturum bir an boş görünebilir; giriş sayfasına göndermeden önce kısa süre beklenir.
+        wait = setTimeout(() => { if (!auth.currentUser) toLogin(); }, 600);
       }
     });
   },
