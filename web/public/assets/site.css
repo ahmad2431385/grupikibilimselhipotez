@@ -214,3 +214,20 @@ table.cmp{border-radius:16px;border-collapse:separate;border-spacing:0}
 /* Uzun ekran görüntüleri kesildiği yerde yumuşakça solar */
 .shot.tall{position:relative;max-height:560px}
 .shot.tall:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
+
+/* ================= SEO ve erişilebilirlik düzeltmeleri ================= */
+:root{--muted:#566174}
+footer .fh{color:#fff;margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;line-height:1.4}
+footer .wrap{grid-template-columns:1.5fr 1fr 1.1fr}
+.share{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 0}
+.share span{color:#B8B1CC}
+.share a{border:1px solid #3A3158;border-radius:999px;padding:4px 12px;font-size:13.5px}
+.share a:hover{background:#1D1533;text-decoration:none}
+.fine{color:#A8A1BD}
+.sources{margin-top:28px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px 24px}
+.sources h3{margin-bottom:8px}
+.sources ul{margin:0;padding-left:20px}
+.sources li{margin:6px 0;color:var(--ink2)}
+.lv2{background:#C2410C}
+.kicker{color:#6D28D9}
+@media (max-width:900px){ footer .wrap{grid-template-columns:1fr} }

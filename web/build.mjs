@@ -3,6 +3,7 @@
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { nav, footer, head, HOST_REDIRECT } from "./src/layout.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,8 +49,31 @@ html = html.replace(
   '<div class="top-actions">\n    <a class="btn ghost" href="/" title="Tanıtım sitesine dön">Site</a>\n    <button class="btn ghost" id="signOutBtn" hidden>Çıkış</button>',
 );
 must(html.includes("<title>triAIge · Triaj Öncelik Asistanı</title>"), "sayfa başlığı");
-html = html.replace("<title>triAIge · Triaj Öncelik Asistanı</title>", '<title>Demo · triAIge</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">');
+html = html.replace("<title>triAIge · Triaj Öncelik Asistanı</title>", '<title>Demo · triAIge</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">\n<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">\n' + HOST_REDIRECT);
 writeFileSync(join(demo, "index.html"), html);
+
+// Sabit menü, alt bilgi ve <head> ekleri: her site sayfasının içine yazılır (işaretler arasını yeniler).
+const block = (name, body) => `<!--${name}:start-->\n${body}\n<!--${name}:end-->`;
+const setBlock = (t, name, body, firstTime) => {
+  const re = new RegExp(`<!--${name}:start-->[\\s\\S]*?<!--${name}:end-->`);
+  if (re.test(t)) return t.replace(re, () => block(name, body));
+  const out = firstTime(t, block(name, body));
+  must(out !== t, `${name} bloğu yerleştirilemedi`);
+  return out;
+};
+for (const f of readdirSync(pub).filter((x) => x.endsWith(".html"))) {
+  const file = join(pub, f);
+  let t = readFileSync(file, "utf8");
+  const path = f === "index.html" ? "/" : "/" + f;
+  const title = (t.match(/<title>([^<]*)<\/title>/) || [])[1] || "triAIge";
+  const description = (t.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "Acil serviste bekleyen hastaları aciliyete göre sıralayan triaj öncelik asistanı.";
+  const index = !/<meta name="robots" content="noindex"/.test(t) && f !== "404.html";
+  t = setBlock(t, "head", head({ path, title, description, index }), (x, b) => x.replace(/(<link rel="icon"[^>]*>)/, (m) => m + "\n" + b));
+  t = setBlock(t, "nav", nav(path), (x, b) => x.replace('<div id="nav"></div>', () => b));
+  if (t.includes('<div id="footer"></div>') || t.includes("<!--footer:start-->"))
+    t = setBlock(t, "footer", footer(path), (x, b) => x.replace('<div id="footer"></div>', () => b));
+  writeFileSync(file, t);
+}
 
 // Sürüm eki: tarayıcı ve CDN eski .js/.css dosyasını saklamasın diye adreslere içerik özeti eklenir (?v=...).
 // Dosya değişmedikçe ek de değişmez; derleme yinelenebilir kalır.
