@@ -64,7 +64,7 @@ class State:
     def __init__(self):
         self.model = TriageModel(MODEL_DIR / "bundle.joblib")
         card = MODEL_DIR / "model_card.json"
-        self.card = json.loads(card.read_text()) if card.exists() else {}
+        self.card = json.loads(card.read_text(encoding="utf-8")) if card.exists() else {}
         self.sessions: dict[str, Session] = {}
 
 

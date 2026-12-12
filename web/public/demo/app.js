@@ -59,7 +59,9 @@ function liveWait(r) {
 /* ---------------- Kuyruk ---------------- */
 async function loadQueue() {
   const t0 = Date.now() / 1000;
-  const d = await api(`/api/queue?alan=${state.area}`);
+  const area = state.area;
+  const d = await api(`/api/queue?alan=${area}`);
+  if (area !== state.area) return; // bu sırada sekme değişti; yeni sekmenin yanıtı gelecek
   state.serverOffset = d.sunucu_zamani - t0;
   state.loadedAt = t0 + state.serverOffset;
   state.rows = d.hastalar;
@@ -68,11 +70,17 @@ async function loadQueue() {
   fresh.forEach((r) => state.seen.add(r.id));
   const wasFirst = state.firstLoad;
   // Uyarılar her zaman sarı alandan hesaplanır; başka sekmedeyken sarı kuyruk ayrıca okunur.
-  const sari = state.area === "sari" ? state.rows : (await api("/api/queue?alan=sari")).hastalar;
+  let sari = state.rows;
+  if (area !== "sari") {
+    try { sari = (await api("/api/queue?alan=sari")).hastalar; } catch { sari = null; } // liste yine de çizilsin
+    if (area !== state.area) return;
+  }
+  if (sari) {
   const risky = sari.filter((r) => r.skor.gizli_risk);
   state.alerts = risky.filter((r) => !r.geri_bildirim);
   state.alertsDone = risky.filter((r) => r.geri_bildirim?.eylem === "gec");
   renderAlerts();
+  }
   if (!wasFirst && state.area === "sari") {
     // Yeni gizli risk: akışı kesen pencere yerine kısa bildirim; ayrıntı "Uyarılar" alanında.
     const hot = fresh.filter((r) => r.skor.gizli_risk && !r.geri_bildirim);
@@ -308,6 +316,7 @@ function renderAlerts() {
 }
 function pulseAlerts() { const b = $("#alertsBtn"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
 function openAlerts(focusId) {
+  $$("#alertsBody .focus").forEach((x) => x.classList.remove("focus"));
   renderAlerts();
   $("#alertsDrawer").classList.add("open"); $("#alertsBackdrop").hidden = false; $("#alertsDrawer").setAttribute("aria-hidden", "false");
   if (typeof focusId === "string") {
@@ -319,7 +328,11 @@ function closeAlerts() { $("#alertsDrawer").classList.remove("open"); $("#alerts
 async function onAlertClick(e) {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const cardEl = b.closest("[data-alert]"), id = cardEl.dataset.alert;
-  if (b.dataset.a === "goster") { closeAlerts(); select(id); $(`#queueBody tr[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); return; }
+  if (b.dataset.a === "goster") {
+    closeAlerts();
+    if (state.area !== "sari") await setArea("sari"); // uyarılar sarı alandaki hastalara aittir
+    select(id); $(`#queueBody tr[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); return;
+  }
   if (b.dataset.a === "yukselt") return doAction(id, "alan_yukselt");
   const g = cardEl.querySelector("select").value;
   if (!g) { toast("Uyarıyı geçmek için bir gerekçe seçin"); return; }
@@ -488,6 +501,12 @@ async function openAudit() {
 }
 
 /* ---------------- Başlat ---------------- */
+function setArea(area) {
+  $$(".area-tab").forEach((x) => x.classList.toggle("active", x.dataset.area === area));
+  state.area = area; clearDetail();
+  return loadQueue();
+}
+
 async function init() {
   state.meta = await api("/api/meta");
   state.ccFlat = Object.values(state.meta.sikayetler).flat();
@@ -498,11 +517,7 @@ async function init() {
   setInterval(() => loadQueue().catch(() => {}), 10000);
 
   $("#queueBody").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) select(tr.dataset.id); });
-  $$(".area-tab").forEach((b) => b.addEventListener("click", () => {
-    if (b.disabled) return;
-    $$(".area-tab").forEach((x) => x.classList.toggle("active", x === b));
-    state.area = b.dataset.area; clearDetail(); loadQueue();
-  }));
+  $$(".area-tab").forEach((b) => b.addEventListener("click", () => { if (!b.disabled) setArea(b.dataset.area); }));
   $("#search").addEventListener("input", (e) => { state.search = e.target.value; renderQueue(); });
   $("#newBtn").addEventListener("click", openDrawer);
   $("#drawerClose").addEventListener("click", closeDrawer);
@@ -525,7 +540,7 @@ async function init() {
   $("#alertsBackdrop").addEventListener("click", closeAlerts);
   $("#alertsBody").addEventListener("click", onAlertClick);
   $$("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
-  $("#resetBtn").addEventListener("click", async () => { await api("/api/demo/reset", { method: "POST" }); state.seen.clear(); state.firstLoad = true; clearDetail(); await loadQueue(); toast("Yeni sentetik kuyruk üretildi"); });
+  $("#resetBtn").addEventListener("click", async () => { await api("/api/demo/reset", { method: "POST" }); state.seen.clear(); state.firstLoad = true; clearDetail(); $("#alertsBody").innerHTML = ""; await loadQueue(); toast("Yeni sentetik kuyruk üretildi"); });
   $("#liveToggle").addEventListener("change", (e) => {
     clearInterval(state.liveTimer);
     if (e.target.checked) {
