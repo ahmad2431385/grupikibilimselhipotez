@@ -65,11 +65,11 @@ def _fmt_value(feat: str, v: float, rec: dict) -> str:
         "prior_visits_365": lambda x: f"{x:.0f}", "prior_visits_30": lambda x: f"{x:.0f}",
         "prior_admits_365": lambda x: f"{x:.0f}", "prior_critical_365": lambda x: f"{x:.0f}",
         "days_since_last_visit": lambda x: f"{x:.0f} gün", "med_count": lambda x: f"{x:.0f}",
-        "n_missing_vitals": lambda x: f"{x:.0f}",
+        "n_missing_vitals": lambda x: f"{x:.0f}", "dx_grup_sayisi": lambda x: f"{x:.0f}",
     }.get(feat)
     if f:
         return f(v)
-    if feat.startswith("cc_") or feat.startswith("med_") or feat in ("fever", "hypothermia", "tachypnea", "spo2_lt92",
+    if feat.startswith("cc_") or feat.startswith("med_") or feat.startswith("dx_") or feat in ("fever", "hypothermia", "tachypnea", "spo2_lt92",
                                                                       "pain_unassessable", "arrival_ambulance", "night"):
         return "var" if v >= 0.5 else "yok"
     if feat == "male":
@@ -121,7 +121,8 @@ class TriageModel:
         # aynı kavramın parçalarını topla (ör. geliş saati sin/cos)
         grouped = s.groupby(lambda f: FEATURE_GROUPS.get(f, f)).sum()
         # seçilmemiş şikâyetlerin "yok" katkısı klinik gerekçe değildir
-        drop = [f for f in grouped.index if f.startswith("cc_") and f in x.index and x[f] < 0.5]
+        drop = [f for f in grouped.index if (f.startswith("cc_") or (f.startswith("dx_") and f != "dx_grup_sayisi"))
+                and f in x.index and x[f] < 0.5]
         grouped = grouped.drop(drop, errors="ignore").drop(["cc_none", "cc_count"], errors="ignore")
         out = []
         for direction in ("artiriyor", "azaltiyor"):

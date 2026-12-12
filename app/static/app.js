@@ -194,6 +194,7 @@ function renderDetail(r) {
         <span>Son 12 ayda acil başvuru</span><span>${r.prior_visits_365 ?? 0}</span>
         <span>Son 12 ayda yatış</span><span>${r.prior_admits_365 ?? 0}</span>
         <span>Son 30 günde başvuru</span><span>${r.prior_visits_30 ?? 0}</span>
+        <span>Önceki tanılar</span><span>${r.onceki_tanilar?.length ? esc(r.onceki_tanilar.join(", ")) : "kayıt yok"}</span>
         <span>Kullandığı ilaçlar</span><span>${r.med_count == null ? "bilinmiyor" : `${r.med_count} ilaç${meds.length ? " · " + meds.join(", ") : ""}`}</span>
       </div>
     </div>
@@ -248,7 +249,7 @@ function formRecord() {
   const f = $("#triageForm"), rec = { complaints: [...state.cc] };
   for (const el of f.elements) {
     if (!el.name) continue;
-    if (el.type === "checkbox") rec[el.name] = el.name.startsWith("med_") ? (el.checked ? 1 : 0) : el.checked;
+    if (el.type === "checkbox") rec[el.name] = (el.name.startsWith("med_") || el.name.startsWith("dx_")) ? (el.checked ? 1 : 0) : el.checked;
     else if (el.type === "number") rec[el.name] = el.value === "" ? null : Number(el.value);
     else rec[el.name] = el.value || null;
   }
@@ -359,6 +360,7 @@ async function openAudit() {
 async function init() {
   state.meta = await api("/api/meta");
   state.ccFlat = Object.values(state.meta.sikayetler).flat();
+  $("#dxChecks").innerHTML = Object.entries(state.meta.kronik).map(([k, v]) => `<label class="chk"><input type="checkbox" name="${k}"> ${esc(v)}</label>`).join("");
   renderCard();
   await loadQueue();
   tick(); setInterval(tick, 1000);

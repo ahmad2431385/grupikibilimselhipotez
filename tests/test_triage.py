@@ -70,6 +70,19 @@ def test_icu_outcome():
     assert y.ybu_12s.tolist() == [1, 0, 0] and y.kritik.tolist() == [1, 0, 0]
 
 
+def test_prior_comorbidity_uses_only_past():
+    from triage.comorbidity import prior_comorbidity
+    stays = pd.DataFrame({"stay_id": [1, 2, 3], "subject_id": [7, 7, 7], "hadm_id": [100, None, 300],
+                          "intime": ["2150-01-01", "2150-06-01", "2151-01-01"]})
+    ed_dx = pd.DataFrame({"stay_id": [1], "subject_id": [7], "icd_code": ["I509"], "icd_version": [10]})
+    hosp = pd.DataFrame({"subject_id": [7, 7], "hadm_id": [300, 999], "icd_code": ["C787", "F03"], "icd_version": [10, 10]})
+    r = prior_comorbidity(stays, ed_dx, hosp, None)
+    assert r.loc[1, "dx_kalp_yetmezligi"] == 0          # kendi başvurusunun tanısı kullanılmaz
+    assert r.loc[2, "dx_kalp_yetmezligi"] == 1          # önceki başvurudan gelir
+    assert r.loc[3, "dx_metastaz"] == 0                 # aynı (gelecekteki) yatışın tanısı sızmaz
+    assert r[["dx_demans"]].sum().item() == 0           # zamanı bilinmeyen yatış kullanılmaz
+
+
 # ---------- sentetik model paketi ----------
 @pytest.fixture(scope="session")
 def bundle_dir(tmp_path_factory):

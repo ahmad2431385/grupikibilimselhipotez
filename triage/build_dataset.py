@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .comorbidity import prior_comorbidity
 from .features import map_complaint_text
 from .outcomes import label_outcomes
 
@@ -54,7 +55,7 @@ def _window_counts(key: np.ndarray, t: np.ndarray, sid: np.ndarray, days: int, c
     return c[idx] - c[left]
 
 
-def build(ed_dir: Path, icu_file: Path | None = None) -> pd.DataFrame:
+def build(ed_dir: Path, icu_file: Path | None = None, dx_file: Path | None = None) -> pd.DataFrame:
     r = lambda f: pd.read_csv(ed_dir / f, low_memory=False)
     st = r("edstays.csv.gz")
     tr = r("triage.csv.gz")
@@ -65,6 +66,8 @@ def build(ed_dir: Path, icu_file: Path | None = None) -> pd.DataFrame:
     df = st.merge(tr, on=["subject_id", "stay_id"], how="inner")
     icu = pd.read_csv(icu_file) if icu_file else None
     y = label_outcomes(st, px, icu)
+    hdx = pd.read_csv(dx_file) if dx_file else None
+    como = prior_comorbidity(st, r("diagnosis.csv.gz"), hdx, icu)
     df = df.join(y, on="stay_id")
 
     # --- kanonik alanlar ---
@@ -114,6 +117,7 @@ def build(ed_dir: Path, icu_file: Path | None = None) -> pd.DataFrame:
     stale = (out._t - filled._mt) > 365 * DAY
     for c in mcols:
         out[c] = filled[c].where(~stale & filled._mt.notna())
+    out = out.join(como, on="stay_id")
     out = out.drop(columns=["_t"])
     return out
 
@@ -122,10 +126,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ed", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("data/triage_dataset.parquet"))
+    ap.add_argument("--dx", type=Path, default=None, help="MIMIC-IV hosp/diagnoses_icd.csv.gz (önceki yatış tanıları)")
     ap.add_argument("--icu", type=Path, default=None, help="MIMIC-IV icu/icustays.csv.gz (kritik sonuca 12 sa YBÜ ekler)")
     a = ap.parse_args()
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    df = build(a.ed, a.icu)
+    df = build(a.ed, a.icu, a.dx)
     df.to_parquet(a.out, index=False)
     print(f"{len(df):,} başvuru yazıldı → {a.out}")
     print("yatış oranı", round(df.yatis.mean(), 3), "kritik oranı", round(df.kritik.mean(), 4))

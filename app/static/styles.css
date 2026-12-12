@@ -149,7 +149,8 @@ table.queue{width:100%;border-collapse:collapse}
 .reasons .val{color:var(--muted);margin-left:auto;white-space:nowrap}
 .reasons .down{color:var(--ink2)}
 .more{background:none;border:0;color:var(--brand2);font-weight:600;padding:6px 0 0;font-size:12.5px}
-.vitals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vitals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vital .v{overflow-wrap:anywhere;font-size:13px}
 .vital{background:#F8FAFC;border-radius:9px;padding:8px 10px}
 .vital .k{font-size:11px;color:var(--muted);font-weight:600}
 .vital .v{font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -240,3 +241,5 @@ table.simple td.num{text-align:right}
 .drawer .chk input{width:auto}
 .drawer label .tag{align-self:flex-start}
 .grid3>*,.grid4>*{min-width:0}
+.sublegend{font-size:12px;font-weight:700;color:var(--muted);margin:16px 0 0;display:flex;gap:8px;align-items:center}
+.kv span:nth-child(even){text-align:right}

@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from triage.features import COMPLAINTS
+from triage.features import COMORB_LABELS_TR, COMPLAINTS
 from triage.model import LEVEL_ORDER, LEVELS, TriageModel
 from triage.synthetic import make_patient, make_queue
 
@@ -106,6 +106,7 @@ def _public(rec: dict, now: float) -> dict:
                                     "med_count", "med_anticoag", "med_insulin", "med_opioid", "med_benzo",
                                     "med_antihypertensive", "med_diuretic", "med_antiplatelet", "durum", "geri_bildirim",
                                     "senaryo", "arrival_hour"]}
+    keep["onceki_tanilar"] = [COMORB_LABELS_TR[k] for k in COMORB_LABELS_TR if rec.get(k)]
     keep["skor"] = rec["skor"]
     keep.update(_effective(rec, now))
     return keep
@@ -142,6 +143,24 @@ class TriageIn(BaseModel):
     med_antihypertensive: int | None = None
     med_diuretic: int | None = None
     med_antiplatelet: int | None = None
+    dx_kalp_yetmezligi: int | None = None
+    dx_aritmi: int | None = None
+    dx_koroner: int | None = None
+    dx_serebrovaskuler: int | None = None
+    dx_hipertansiyon: int | None = None
+    dx_diyabet: int | None = None
+    dx_kronik_bobrek: int | None = None
+    dx_koah_astim: int | None = None
+    dx_karaciger: int | None = None
+    dx_kanser: int | None = None
+    dx_metastaz: int | None = None
+    dx_demans: int | None = None
+    dx_tromboemboli: int | None = None
+    dx_anemi: int | None = None
+    dx_alkol_madde: int | None = None
+    dx_psikoz_duygudurum: int | None = None
+    dx_sepsis: int | None = None
+    dx_immun: int | None = None
 
 
 class ActionIn(BaseModel):
@@ -170,7 +189,7 @@ def meta():
                       "kalibrasyon_egim": mk["yatis"]["test"]["kalibrasyon_egim"], "oran": mk["yatis"]["test"]["oran"]},
             "urun": card.get("urun", {}),
         }
-    return {"sikayetler": groups, "duzeyler": LEVELS, "model": summary, "model_surum": st.model.version}
+    return {"sikayetler": groups, "duzeyler": LEVELS, "kronik": COMORB_LABELS_TR, "model": summary, "model_surum": st.model.version}
 
 
 @app.get("/api/queue")

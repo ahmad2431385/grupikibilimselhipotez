@@ -227,6 +227,9 @@ VITAL_RANGES = {  # fizyolojik aralık dışı = ölçüm hatası, boş sayılı
 
 MED_FIELDS = ["med_count", "med_anticoag", "med_insulin", "med_opioid", "med_benzo",
               "med_antihypertensive", "med_diuretic", "med_antiplatelet"]
+from .comorbidity import DX_FIELDS  # noqa: E402
+
+COMORB_FIELDS = DX_FIELDS + ["dx_grup_sayisi", "dx_gecmis_var"]
 HISTORY_FIELDS = ["prior_visits_365", "prior_visits_30", "prior_admits_365", "prior_critical_365",
                   "days_since_last_visit"]
 
@@ -235,7 +238,7 @@ DERIVED = ["shock_index", "pulse_pressure", "map", "spo2_lt92", "n_missing_vital
            "fever", "hypothermia", "tachypnea"]
 CONTEXT = ["male", "arrival_ambulance", "arrival_other", "hour_sin", "hour_cos", "night"]
 
-FEATURES: list[str] = (BASE_NUMERIC + DERIVED + CONTEXT + HISTORY_FIELDS + MED_FIELDS
+FEATURES: list[str] = (BASE_NUMERIC + DERIVED + CONTEXT + HISTORY_FIELDS + MED_FIELDS + COMORB_FIELDS
                        + [f"cc_{c}" for c in COMPLAINT_IDS] + ["cc_count", "cc_none"])
 
 # Türkçe, klinik dille özellik adları (SHAP gerekçeleri için)
@@ -258,6 +261,17 @@ FEATURE_LABELS_TR: dict[str, str] = {
     "cc_count": "Şikâyet sayısı", "cc_none": "Şikâyet seçilmedi",
 }
 FEATURE_LABELS_TR.update({f"cc_{c.id}": f"Şikâyet: {c.tr}" for c in COMPLAINTS})
+COMORB_LABELS_TR = {
+    "dx_kalp_yetmezligi": "Kalp yetmezliği", "dx_aritmi": "Ritim bozukluğu", "dx_koroner": "Koroner arter hastalığı",
+    "dx_serebrovaskuler": "Geçirilmiş inme/serebrovasküler hastalık", "dx_hipertansiyon": "Hipertansiyon",
+    "dx_diyabet": "Diyabet", "dx_kronik_bobrek": "Kronik böbrek hastalığı", "dx_koah_astim": "KOAH / astım / kronik solunum yetmezliği",
+    "dx_karaciger": "Kronik karaciğer hastalığı", "dx_kanser": "Kanser", "dx_metastaz": "Metastatik kanser",
+    "dx_demans": "Demans", "dx_tromboemboli": "Geçirilmiş DVT / pulmoner emboli", "dx_anemi": "Anemi",
+    "dx_alkol_madde": "Alkol / madde kullanım bozukluğu", "dx_psikoz_duygudurum": "Psikotik / duygudurum bozukluğu",
+    "dx_sepsis": "Geçirilmiş sepsis", "dx_immun": "Bağışıklık yetmezliği / organ nakli",
+}
+FEATURE_LABELS_TR.update({k: f"Önceki tanı: {v}" for k, v in COMORB_LABELS_TR.items()})
+FEATURE_LABELS_TR.update({"dx_grup_sayisi": "Kronik hastalık sayısı", "dx_gecmis_var": "Önceki tanı kaydı"})
 
 # Bu özellikler aynı klinik kavramın parçaları; gerekçe gösterilirken toplanır.
 FEATURE_GROUPS: dict[str, str] = {"hour_sin": "geliş_saati", "hour_cos": "geliş_saati", "night": "geliş_saati"}
@@ -310,6 +324,11 @@ def make_features(records: pd.DataFrame | list[dict]) -> pd.DataFrame:
         X[c] = X[c].fillna(0)
     for c in MED_FIELDS:
         X[c] = _num(df, c)  # boş = reçete geçmişi bilinmiyor (model eksikliği ayrıca öğrenir)
+    for c in DX_FIELDS:
+        X[c] = _num(df, c).fillna(0)
+    X["dx_grup_sayisi"] = X[[c for c in DX_FIELDS if c != "dx_metastaz"]].sum(axis=1)
+    X["dx_gecmis_var"] = _num(df, "dx_gecmis_var").fillna(0)
+    X["dx_gecmis_var"] = np.maximum(X["dx_gecmis_var"], (X["dx_grup_sayisi"] > 0).astype(float))
 
     comp = df["complaints"] if "complaints" in df else pd.Series([[]] * len(df), index=df.index)
     comp = comp.apply(lambda v: list(v) if isinstance(v, (list, tuple, set, np.ndarray)) else [])
