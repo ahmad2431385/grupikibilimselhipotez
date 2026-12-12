@@ -25,8 +25,33 @@ Aynı biçimde alan/islem/deger/gerekce/kaynak taşır; karşılanırsa yeşil a
 """
 from __future__ import annotations
 
-KIRMIZI_OLCUTLERI: list[dict] = []
-ALAN_TABANI: list[dict] = []
+# Onay: Ahmad, 12 Aralık 2026 (seçenek a: SpO₂ 92'nin altı). Kaynaklar ve veri kontrolü: docs/kirmizi_alan_olcutleri.md
+_TEB = "Sağlık Bakanlığı acil servis tebliği (2022), Ek-4"
+KIRMIZI_OLCUTLERI: list[dict] = [
+    dict(no="K01", alan="spo2", islem="<", deger=90, gerekce="SpO₂ %90'ın altında", kaynak=_TEB, grup="A"),
+    dict(no="K02", alan="spo2", islem="<", deger=92, gerekce="SpO₂ %92'nin altında (tehlike bölgesi)", kaynak="ESI El Kitabı v5 (karar noktası D); NEWS2", grup="B"),
+    dict(no="K03", alan="resp_rate", islem="<", deger=10, gerekce="Solunum sayısı 10/dk'nın altında", kaynak=_TEB, grup="A"),
+    dict(no="K04", alan="resp_rate", islem=">=", deger=25, gerekce="Solunum sayısı 25/dk ve üzeri", kaynak="NEWS2 (tek parametrede 3 puan)", grup="B"),
+    dict(no="K05", alan="heart_rate", islem="<", deger=50, gerekce="Nabız 50/dk'nın altında", kaynak=_TEB, grup="A"),
+    dict(no="K06", alan="heart_rate", islem=">", deger=150, gerekce="Nabız 150/dk'nın üzerinde", kaynak=_TEB, grup="A"),
+    dict(no="K07", alan="heart_rate", islem=">=", deger=131, gerekce="Nabız 131/dk ve üzeri", kaynak="NEWS2 (tek parametrede 3 puan)", grup="B"),
+    dict(no="K08", alan="sbp", islem="<=", deger=90, gerekce="Sistolik tansiyon 90 mmHg ve altında", kaynak="NEWS2 (tek parametrede 3 puan); Tebliğ Ek-4 'hipotansiyon'", grup="B"),
+    dict(no="K09", alan="complaints", islem="icerir", deger=["kardiyak_arrest"], gerekce="Kardiyak arrest sonrası", kaynak=_TEB, grup="A"),
+    dict(no="K10", alan="complaints", islem="icerir", deger=["yanitsiz"], gerekce="Yanıtsız hasta", kaynak=_TEB, grup="A"),
+    dict(no="K11", alan="complaints", islem="icerir", deger=["solunum_sikintisi"], gerekce="Ciddi solunum sıkıntısı", kaynak=_TEB, grup="A"),
+    dict(no="K12", alan="complaints", islem="icerir", deger=["gogus_agrisi_kardiyak", "stemi", "nstemi_troponin"], gerekce="Kardiyak özellikli göğüs ağrısı", kaynak=_TEB, grup="A"),
+    dict(no="K13", alan="complaints", islem="icerir", deger=["inme", "tek_tarafli_gucsuzluk", "konusma_bozuklugu", "yuz_felci"], gerekce="Akut inme belirtisi", kaynak=_TEB, grup="A"),
+    dict(no="K14", alan="complaints", islem="icerir", deger=["bilinc_degisikligi", "konfuzyon", "letarji"], gerekce="Yeni bilinç değişikliği", kaynak="ESI El Kitabı v5 (karar noktası B); NEWS2", grup="B"),
+    dict(no="K15", alan="complaints", islem="icerir", deger=["zehirlenme"], gerekce="Zehirlenme / aşırı doz", kaynak=_TEB, grup="A"),
+    dict(no="K16", alan="complaints", islem="icerir", deger=["delici_yaralanma"], gerekce="Bıçak / ateşli silah yaralanması", kaynak="Tebliğ Ek-4 (major travma), eşleme yorumdur", grup="C"),
+    dict(no="K17", alan="trauma_team", islem="==", deger=True, gerekce="Travma ekibine alınan hasta", kaynak=_TEB, grup="A"),
+    dict(no="K18", alan="complaints", islem="icerir", deger=["ajitasyon"], gerekce="Şiddet içeren ajite davranış", kaynak=_TEB, grup="A"),
+    dict(no="K19", alan="complaints", islem="icerir", deger=["aort", "kafa_ici_kanama"], gerekce="Aort diseksiyonu / kafa içi kanama şüphesi", kaynak="Tebliğ Ek-4 tanımı; ESI v5 yüksek riskli durum (yorum)", grup="C"),
+]
+ALAN_TABANI: list[dict] = [
+    dict(no="A01", alan="arrival", islem="==", deger="ambulans", gerekce="Ambulansla gelen hasta yeşil alana alınamaz",
+         kaynak="Sağlık Bakanlığı acil servis tebliği (2022), madde 8/5", grup="A"),
+]
 EN_AZ_YAS = 18
 
 

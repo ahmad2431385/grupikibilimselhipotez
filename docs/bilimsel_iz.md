@@ -175,6 +175,16 @@ Arama PubMed'de iki sorguyla yapıldı ("MIMIC-IV-ED triage machine learning", "
 **Özgünlük iddiasının sınırı:** Tarama iki PubMed sorgusuyla sınırlıdır. Ön baskı sunucularında (medRxiv, arXiv) anahtar sözcükle arama
 yapılamadı. ESI 3 içinde yeniden sıralamayı aynı veride yapan bir çalışmaya rastlamadık, ama "ilk" olduğumuzu ileri sürmüyoruz.
 
+## Kırmızı alan kural katmanı (modelden ayrı)
+
+Hastanın alanını model seçmez. Kırmızı alan ölçütleri (19 satır ve "ambulansla gelen yeşile alınamaz" kuralı) yayımlanmış kaynaklardan
+alındı: Sağlık Bakanlığı acil servis tebliği (2022) Ek-4, ESI El Kitabı 5. baskı, NEWS2 ve CTAS. Eşikler veriden seçilmedi; veri yalnız
+ölçütler seçildikten sonra betimsel kontrol için kullanıldı. Ayrıntı, her satırın kaynağı ve veri kontrolü: [`kirmizi_alan_olcutleri.md`](kirmizi_alan_olcutleri.md).
+
+- Kurallara takılan yetişkin başvurular %10,4; bunların %85'ine hemşire zaten ESI 1-2 vermiş. ESI 3 hastalarının yalnız %2,6'sı kurala takılıyor, yani kurallar sarı alanı boşaltmıyor.
+- Kurallar acil içi kritik olayların yaklaşık %41'ini yakalıyor. Geri kalanı hemşire kararı ve modelin sarı alan içindeki sıralaması içindir.
+- Tek bir eşik veriye bakıldıktan sonra değişti: iki aday satır (yüz/dudak/dil şişliği, vücut ısısı 35 °C ve altı) çıkarıldı. Bunu açıkça yazıyoruz.
+
 ## Kendi itirazlarımız
 
 Çalışmaya en sert bakan bir hakemin soracağını düşündüğümüz sorular ve dürüst yanıtlarımız:
@@ -192,6 +202,7 @@ yapılamadı. ESI 3 içinde yeniden sıralamayı aynı veride yapan bir çalış
 
 ## Sınırlılıklar
 
+- Kırmızı alan ölçütleri klinik bir seçimdir ve bir acil tıp uzmanınca gözden geçirilmedi. B ve C grubu satırlar tebliğden daha sıkıdır (fazla hasta kırmızıya gidebilir; güvenli yön). Veri kontrolündeki "ESI 1-2 = kırmızı" eşlemesi yaklaşıktır.
 - Tek merkez (Boston, 2011 ile 2019 arası), geriye dönük, yalnız yetişkin.
 - Dış doğrulama, ileriye dönük deneme ve hemşirelerle kullanılabilirlik denemesi yapılmadı.
 - Bütün çalışma (veri taraması, pilot, plan, dört model sürümü) tek bir günde yapıldı.

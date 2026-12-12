@@ -58,6 +58,8 @@ def test_rule_layer_routes_to_red_with_reason(client, monkeypatch):
     rec = {"age": 60, "sex": "E", "arrival": "ayakta", "alan": "sari", "complaints": ["nefes_darligi"], "temp_c": 36.8,
            "heart_rate": 96, "resp_rate": 20, "spo2": 80, "sbp": 120, "dbp": 70, "pain": 2}
     # Ölçüt listesi boşken kural katmanı kimseyi taşımaz.
+    monkeypatch.setattr(kurallar, "KIRMIZI_OLCUTLERI", [])
+    monkeypatch.setattr(kurallar, "ALAN_TABANI", [])
     assert kurallar.kirmizi_nedenleri(rec) == []
     assert client.post("/api/patients", json=rec).json()["alan"] == "sari"
 
@@ -96,6 +98,7 @@ def test_area_floor_rule_scope_and_dedupe(client, monkeypatch):
     from triage import kurallar
     rec = {"age": 50, "sex": "K", "arrival": "ambulans", "alan": "yesil", "complaints": ["ekstremite_yaralanma"], "temp_c": 36.7,
            "heart_rate": 80, "resp_rate": 16, "spo2": 98, "sbp": 124, "dbp": 78, "pain": 3}
+    monkeypatch.setattr(kurallar, "ALAN_TABANI", [])
     assert client.post("/api/patients", json=rec).json()["alan"] == "yesil"  # taban kuralı tanımlı değilken dokunulmaz
     # Yalnızca bu test için uydurma kurallar (klinik eşik değildir).
     monkeypatch.setattr(kurallar, "ALAN_TABANI", [
@@ -123,3 +126,19 @@ def test_area_floor_rule_scope_and_dedupe(client, monkeypatch):
     assert all((t - r["kirmizi_ts"]) / 60 <= srv.RED_STAY_MIN + 1 for r in st.patients.values() if r["durum"] == "kirmizi_alanda")
     assert all(r["arrival"] != "ambulans" for r in _waiting(srv, st, t, "yesil")[0])
     assert 45 <= len(_waiting(srv, st, t)[0]) <= 51
+
+
+def test_onayli_olcutler():
+    """Onaylı liste (seçenek a): SpO₂ 92'nin altı kırmızı, tam 92 değil; ambulansla gelen yeşile alınamaz; çocukta uygulanmaz."""
+    from triage import kurallar
+    base = {"age": 50, "spo2": 98, "heart_rate": 80, "resp_rate": 16, "sbp": 120, "complaints": []}
+    assert kurallar.kirmizi_nedenleri(base) == []
+    assert kurallar.eslesen_olcutler({**base, "spo2": 89})[0]["no"] == "K01"
+    assert [o["no"] for o in kurallar.eslesen_olcutler({**base, "spo2": 91})] == ["K02"]
+    assert kurallar.kirmizi_nedenleri({**base, "spo2": 92}) == []
+    assert [o["no"] for o in kurallar.eslesen_olcutler({**base, "heart_rate": 140})] == ["K07"]
+    assert kurallar.eslesen_olcutler({**base, "complaints": ["inme"]})[0]["no"] == "K13"
+    assert kurallar.eslesen_olcutler({**base, "trauma_team": True})[0]["no"] == "K17"
+    assert kurallar.kirmizi_nedenleri({**base, "spo2": 85, "age": 10}) == []
+    assert kurallar.alan_tabani({**base, "arrival": "ambulans"})["gerekce"].startswith("Ambulans")
+    assert kurallar.alan_tabani({**base, "arrival": "ayakta"}) is None

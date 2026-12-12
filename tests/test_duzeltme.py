@@ -2,7 +2,9 @@
 from test_triage import bundle_dir, client  # noqa: F401  (pytest fixture'ları)
 
 
-def test_edit_patient_rescored_and_logged(client):
+def test_edit_patient_rescored_and_logged(client, monkeypatch):
+    from triage import kurallar  # düzeltme mekanizmasını sınar; kural katmanı ayrı testte (test_akis.py)
+    monkeypatch.setattr(kurallar, "KIRMIZI_OLCUTLERI", [])
     rec = {"ad": "Deneme H.", "age": 45, "sex": "K", "arrival": "ayakta", "complaints": ["ekstremite_yaralanma"],
            "temp_c": 36.7, "heart_rate": 78, "resp_rate": 16, "spo2": 99, "sbp": 122, "dbp": 78, "pain": 4}
     p = client.post("/api/patients", json=rec).json()
