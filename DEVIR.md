@@ -1,5 +1,8 @@
 # Devir notu: "Açık Verilerden Bilimsel Hipoteze" projesi (2026-12-12)
 
+> **Tarihsel kayıt.** Bu not 12 Aralık 2026 öğleden sonraki durumu anlatır; sonrasında değişenler (yayın biçimi, tasarım, dal adları)
+> burada güncellenmedi. Güncel durum için `README.md` ve `docs/bilimsel_iz.md` dosyalarına bakın.
+
 Bu not, çalışmayı başka bir Claude hesabında **kayıpsız** sürdürmek için yazıldı. Yeni oturum önce bunu okumalı.
 Kullanıcıyla (Ahmad) **Türkçe**, sade ve anlaşılır dille konuşulur; teknik terimler kısaca açıklanır.
 
@@ -50,7 +53,7 @@ veriyle test edilebilir, doğrulanabilir ve pratikte ürünleştirilebilir** hip
 | `app/` | FastAPI sunucusu + demo arayüzü. `REQUIRE_AUTH=1` iken Firebase belirteci doğrulanır, her kullanıcıya ayrı bellek içi kuyruk |
 | `web/` | Firebase Hosting sitesi. `npm install && npm run build` (oturum paketi + `/demo/` üretir). Yayın kılavuzu `web/YAYINLAMA.md` |
 | `Dockerfile`, `.gcloudignore`, `requirements-api.txt` | Cloud Run model sunucusu (`triaj-api`, `europe-west1`) |
-| `tests/` | `python -m pytest -q tests` → 16 test, gerçek veri gerekmez |
+| `tests/` | `python -m pytest -q tests` → gerçek veri gerekmez |
 | `docs/analiz/` | veri tarama raporu ve hipotez sıralaması |
 
 - **Git:** dal `claude/project-thread-jvi30n` → **PR #1** (taban `claude/project-thread-y7nh6b`), henüz birleştirilmedi.

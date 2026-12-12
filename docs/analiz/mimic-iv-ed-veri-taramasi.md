@@ -8,7 +8,7 @@ not: Yalnızca toplu (özet) istatistik içerir; ham hasta satırı yoktur.
 
 **Kaynak:** `mimic-iv-ed-2.2.zip` (tam sürüm, demo değil). Boston'daki Beth Israel Deaconess Medical Center acil servisi, tarihleri anonimleştirmek için 2110–2212 aralığına kaydırılmış.
 **Kapsam:** 425.087 acil servis başvurusu (stay), 205.504 hasta.
-**Betikler:** `analiz/01_sema_eksik.py`, `analiz/02_dagilimlar.py`
+**Betikler:** `scripts/pilot_ed/01_sema_eksik.py`, `scripts/pilot_ed/02_dagilimlar.py`
 
 ## 1. Tablolar ve bağlantılar
 
