@@ -1,5 +1,15 @@
 # Açık Verilerden Bilimsel Hipoteze: MIMIC-IV analiz hattı
 
+## Ürün: Triaj Öncelik Asistanı (araştırma prototipi)
+
+Acil serviste sarı alanda bekleyen hastaları triaj anındaki bilgilerle canlı olarak önceliklendiren karar destek prototipi:
+kritik müdahale riski, yatış olasılığı, öncelik düzeyi (P1–P4), gizli yüksek risk uyarısı ve SHAP gerekçeleri.
+Ayrıntılar, sonuçlar ve ekran görüntüleri: **[docs/urun_triage_oncelik.md](docs/urun_triage_oncelik.md)**.
+Kod: `triage/` (veri hattı, özellikler, eğitim, skorlama), `app/` (FastAPI + arayüz), `tests/`.
+Klinik kullanım için onaylı değildir; demo yalnızca sentetik hastalarla çalışır.
+
+---
+
 Bu repo **yalnızca kod ve özet çıktı** içerir. MIMIC-IV verisinin kendisi buraya asla girmez.
 
 ## Neden böyle?
@@ -71,4 +81,5 @@ MIMIC_PARQUET=synthetic/parquet MIMIC_OUT=synthetic/out python scripts/03_eda.py
 | `scripts/03_eda.py` | Keşifsel analiz, 13 özet tablo |
 | `scripts/make_synthetic.py` | MIMIC şemasında sahte test verisi |
 | `docs/hipotez_yonleri.md` | İlk hipotez adayları ve test planları |
+| `triage/`, `app/`, `tests/` | Triaj Öncelik Asistanı (bkz. `docs/urun_triage_oncelik.md`) |
 | `outputs/shareable/` | Paylaşılabilir özet çıktılar (repoya yalnızca README girer) |

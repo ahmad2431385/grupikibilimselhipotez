@@ -18,3 +18,7 @@ outputs/shareable/*
 !outputs/shareable/README.md
 __pycache__/
 .venv/
+# Eğitilmiş model paketleri MIMIC'ten türetilir: depoya girmez (PhysioNet DUA). Yalnızca model kartı (toplu ölçütler) paylaşılır.
+models/
+*.joblib
+.pytest_cache/
