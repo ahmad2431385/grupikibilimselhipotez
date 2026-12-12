@@ -211,3 +211,6 @@ table.cmp{border-radius:16px;border-collapse:separate;border-spacing:0}
 }
 @media (max-width:560px){ .stats{grid-template-columns:1fr} }
 @media (max-width:900px){ .band{padding:28px 22px;border-radius:18px} .band h2{font-size:24px} .band .btn{width:100%} }
+/* Uzun ekran görüntüleri kesildiği yerde yumuşakça solar */
+.shot.tall{position:relative;max-height:560px}
+.shot.tall:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
