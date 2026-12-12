@@ -18,6 +18,8 @@ sıralayabilir; böylece sırada bekleyen gizli yüksek riskli hasta öne alına
 
 Canlı site ve demo: <https://triaige.hemsefer.com>
 
+**Ekip (HSV Grup 2):** Ahmad Omar MUKHTAR, Zekeriyya Esad GEZEN, Muhammed KANAL, Abdullah KARA, İbrahim Talha KELEŞ. İletişim: triaige@hsvgrup2.com.tr, 0551 892 97 58, 0551 134 96 56.
+
 ## Nereden başlamalı: okuma rehberi
 
 | Bakış açısı | Önce buraya bakın |
@@ -126,6 +128,7 @@ MIMIC_PARQUET=synthetic/parquet MIMIC_OUT=synthetic/out python scripts/03_eda.py
 | `docs/bilimsel_iz.md` | Sekiz adım, plan sapmaları, karşılaştırmalar, özgünlük, sınırlılıklar |
 | `docs/urun_triage_oncelik.md` | Ürün belgesi: ne yapar, sonuçlar, arayüz |
 | `docs/model_card_triage_v1.json` | Model kartı: bütün toplu başarı ölçütleri |
+| `docs/poster/`, `docs/sunum/` | Tek sayfa poster (PDF) ve sunum (PPTX) |
 | `docs/figurler/` | Figür A (orman grafiği), Figür B (kalibrasyon) ve çizilen sayıların tablosu |
 | `docs/analiz/` | Veri taraması ve hipotez sıralaması raporları |
 | `docs/triage_model_plani.md` | Triage risk skoru modeli oluşturma planı |
