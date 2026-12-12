@@ -62,6 +62,14 @@ def test_label_outcomes():
     assert y.sonuc_bilinmiyor.tolist() == [0, 0, 0, 0, 1]
 
 
+def test_icu_outcome():
+    stays = pd.DataFrame({"stay_id": [1, 2, 3], "hadm_id": [10, 20, None], "disposition": ["ADMITTED"] * 3,
+                          "intime": ["2150-01-01 10:00", "2150-01-01 10:00", "2150-01-01 10:00"]})
+    icu = pd.DataFrame({"hadm_id": [10, 20], "intime": ["2150-01-01 18:00", "2150-01-03 10:00"]})
+    y = label_outcomes(stays, pd.DataFrame({"stay_id": [], "name": []}), icu)
+    assert y.ybu_12s.tolist() == [1, 0, 0] and y.kritik.tolist() == [1, 0, 0]
+
+
 # ---------- sentetik model paketi ----------
 @pytest.fixture(scope="session")
 def bundle_dir(tmp_path_factory):

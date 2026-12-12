@@ -1,7 +1,7 @@
 """Canlı skorlama: model paketi yükleme, kalibre olasılık, öncelik puanı/düzeyi, SHAP gerekçeleri.
 
 Öncelik mantığı (docs/urun_triage_oncelik.md):
-- p_kritik : acil kalışında kritik müdahale (vazopresör, entübasyon, resüsitasyon ilacı) veya ölüm olasılığı
+- p_kritik : 12 saat içinde YBÜ yatışı veya acil kalışında kritik sonuç (vazopresör, entübasyon, resüsitasyon ilacı) ya da ölüm olasılığı
 - p_yatis  : yatış/sevk olasılığı
 - Öncelik puanı (0-100): sarı alan referans popülasyonunda kritik riskin (ağırlık 0,7) ve yatış riskinin
   (ağırlık 0,3) yüzdelik sırası. 90 = bu hasta sarı alandaki hastaların ~%90'ından daha öncelikli.

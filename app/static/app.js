@@ -160,8 +160,8 @@ function renderDetail(r) {
     <div class="d-section">
       <h3>Risk</h3>
       <div class="tiles">
-        <div class="tile"><div class="lbl">Kritik müdahale riski</div><div class="big">%${pct(s.p_kritik, 1)}</div>
-          <div class="freq">Benzer 100 hastadan yaklaşık <b>${k100 < 1 ? "1'den az" : k100}</b> hastada vazopresör, entübasyon veya resüsitasyon gerekti.</div>
+        <div class="tile"><div class="lbl">Kritik sonuç riski</div><div class="big">%${pct(s.p_kritik, 1)}</div>
+          <div class="freq">Benzer 100 hastadan yaklaşık <b>${k100 < 1 ? "1'den az" : k100}</b> hastada 12 saat içinde yoğun bakım, vazopresör, entübasyon veya resüsitasyon gerekti.</div>
           <div class="cmp">Sarı alan ortalaması %${pct(ref.kritik_ESI3_ort || 0, 1)} · ESI 2 ortalaması %${pct(ref.kritik_ESI2_ort || 0, 1)}</div></div>
         <div class="tile"><div class="lbl">Yatış olasılığı</div><div class="big">%${pct(s.p_yatis)}</div>
           <div class="freq">Benzer 10 hastadan <b>${y10}</b>'${y10 === 1 ? "i" : "u"} yatırıldı veya sevk edildi.</div>${pictos(y10)}
@@ -228,7 +228,7 @@ function showNextAlert() {
 function openAlert(r) {
   alertFor = r;
   const s = r.skor;
-  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama ESI 2 hastaları kadar riskli görünüyor: kritik müdahale riski <b>%${pct(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pct(s.p_yatis)}</b>.`;
+  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama ESI 2 hastaları kadar riskli görünüyor: kritik sonuç riski <b>%${pct(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pct(s.p_yatis)}</b>.`;
   $("#alertReasons").innerHTML = s.gerekceler.filter((g) => g.yon === "artiriyor").map((g) =>
     `<li class="up"><span class="arrow">▲</span>${esc(g.etiket === "Şikâyet" ? "Şikâyet: " + g.deger : g.etiket)}<span class="val">${g.etiket === "Şikâyet" ? "" : esc(g.deger)}</span></li>`).join("");
   $("#alertReason").value = "";
@@ -321,9 +321,9 @@ function renderCard() {
   $("#cardSub").textContent = `${m.surum} · ${m.veri} · eğitim ${m.n_egitim?.toLocaleString("tr-TR")} başvuru · test ${m.n_test?.toLocaleString("tr-TR")} başvuru (hasta bazlı ayrılmış, modelin hiç görmediği hastalar)`;
   const ci = (c) => (c ? `%95 GA ${fmtNum(c[0])}–${fmtNum(c[1])}` : "");
   $("#cardBody").innerHTML = `
-    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik müdahale</b>: acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi veya acilde ölüm. Aciliyetin vekil göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>.</div>
+    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi veya acilde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>.</div>
     <div class="metric-grid">
-      <div class="mcard"><div class="lbl">Kritik müdahale · AUROC</div><div class="big">${fmtNum(m.kritik.auroc)}</div><div class="sub">${ci(m.kritik.ci)}</div></div>
+      <div class="mcard"><div class="lbl">Kritik sonuç · AUROC</div><div class="big">${fmtNum(m.kritik.auroc)}</div><div class="sub">${ci(m.kritik.ci)}</div></div>
       <div class="mcard"><div class="lbl">Yatış · AUROC</div><div class="big">${fmtNum(m.yatis.auroc)}</div><div class="sub">${ci(m.yatis.ci)}</div></div>
       <div class="mcard"><div class="lbl">Kalibrasyon eğimi</div><div class="big">${fmtNum(m.kritik.kalibrasyon_egim, 2)} / ${fmtNum(m.yatis.kalibrasyon_egim, 2)}</div><div class="sub">kritik / yatış (ideal 1,00)</div></div>
       <div class="mcard"><div class="lbl">Kuyrukta kritik hastanın sırası</div><div class="big">${fmtNum(qs.kritik_hastanin_medyan_sirasi.model, 0)}. <span class="muted" style="font-size:14px">vs ${fmtNum(qs.kritik_hastanin_medyan_sirasi.rastgele, 0)}.</span></div><div class="sub">50 kişilik sarı alan, medyan</div></div>
@@ -336,7 +336,7 @@ function renderCard() {
       ${bar("Yatış · model", m.yatis.auroc, 1)}
     </div>
     <h3 class="card-h">Sarı alan (ESI 3) içinde öncelik düzeyleri · test seti</h3>
-    <table class="simple"><thead><tr><th>Düzey</th><th class="num">Hastaların payı</th><th class="num">Kritik müdahale</th><th class="num">Yatış</th></tr></thead><tbody>
+    <table class="simple"><thead><tr><th>Düzey</th><th class="num">Hastaların payı</th><th class="num">Kritik sonuç</th><th class="num">Yatış</th></tr></thead><tbody>
       ${Object.entries(lv).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">%${pct(v.ESI3_icindeki_pay, 1)}</td><td class="num">${v.kritik_oran == null ? "–" : "%" + pct(v.kritik_oran, 2)}</td><td class="num">${v.yatis_oran == null ? "–" : "%" + pct(v.yatis_oran)}</td></tr>`).join("")}
       <tr class="muted"><td>Karşılaştırma: ESI 2</td><td></td><td class="num">%${pct(g.ESI2_kritik, 2)}</td><td class="num">%${pct(g.ESI2_yatis)}</td></tr>
     </tbody></table>
@@ -346,7 +346,7 @@ function renderCard() {
       <tr><td>Kritik hastaların ilk 5'te olma oranı</td><td class="num">%${pct(qs.kritik_hastalarin_ilk5te_olma_orani.model)}</td><td class="num">%${pct(qs.kritik_hastalarin_ilk5te_olma_orani.rastgele)}</td></tr>
       <tr><td>İlk 10 hastada yatış oranı</td><td class="num">%${pct(qs.ilk10_yatis_orani.model)}</td><td class="num">%${pct(qs.ilk10_yatis_orani.rastgele)}</td></tr>
     </tbody></table>
-    <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Yaş, laboratuvar, YBÜ ve 24 saatlik mortalite henüz yok. Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, ESI 2 düzeyinde dikkat gerektiğini söyler.</div>`;
+    <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Yaş, laboratuvar ve hastane mortalitesi henüz yok (MIMIC-IV hosp modülü gerekiyor). Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, ESI 2 düzeyinde dikkat gerektiğini söyler.</div>`;
 }
 
 async function openAudit() {

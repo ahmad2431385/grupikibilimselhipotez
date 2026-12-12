@@ -205,117 +205,117 @@
         "bagging_freq": 1,
         "lambda_l2": 5.0
       },
-      "agac_sayisi": 616,
-      "ic_dogrulama_auroc_monoton": 0.8435,
+      "agac_sayisi": 617,
+      "ic_dogrulama_auroc_monoton": 0.8436,
       "ic_dogrulama_auroc_kisitsiz": 0.8437,
       "test": {
         "n": 102248,
         "olay": 50241,
         "oran": 0.4914,
-        "auroc": 0.8455,
-        "auprc": 0.8332,
-        "brier": 0.16025,
+        "auroc": 0.8457,
+        "auprc": 0.8341,
+        "brier": 0.16018,
         "kalibrasyon_egim": 0.989,
-        "kalibrasyon_kesisim": -0.014,
+        "kalibrasyon_kesisim": -0.015,
         "beklenen_gozlenen": 1.005,
         "auroc_ci95": [
-          0.843,
-          0.8481
+          0.8433,
+          0.8483
         ]
       },
       "test_kalibrasyonsuz": {
         "n": 102248,
         "olay": 50241,
         "oran": 0.4914,
-        "auroc": 0.8457,
-        "auprc": 0.839,
-        "brier": 0.16013,
-        "kalibrasyon_egim": 1.021,
-        "kalibrasyon_kesisim": -0.015,
+        "auroc": 0.8459,
+        "auprc": 0.8392,
+        "brier": 0.16003,
+        "kalibrasyon_egim": 1.022,
+        "kalibrasyon_kesisim": -0.016,
         "beklenen_gozlenen": 1.005
       },
       "kalibrasyon_egrisi": [
         {
-          "tahmin": 0.0594,
-          "gozlenen": 0.0603,
-          "n": 13175
+          "tahmin": 0.0497,
+          "gozlenen": 0.0542,
+          "n": 11283
         },
         {
-          "tahmin": 0.1592,
-          "gozlenen": 0.1564,
-          "n": 10641
+          "tahmin": 0.1429,
+          "gozlenen": 0.1373,
+          "n": 10214
         },
         {
-          "tahmin": 0.2484,
-          "gozlenen": 0.242,
-          "n": 9524
+          "tahmin": 0.2333,
+          "gozlenen": 0.2244,
+          "n": 10412
         },
         {
-          "tahmin": 0.337,
-          "gozlenen": 0.3251,
-          "n": 7811
+          "tahmin": 0.3229,
+          "gozlenen": 0.3207,
+          "n": 9083
         },
         {
-          "tahmin": 0.4324,
-          "gozlenen": 0.4374,
-          "n": 11322
+          "tahmin": 0.4312,
+          "gozlenen": 0.4318,
+          "n": 10906
         },
         {
-          "tahmin": 0.5548,
-          "gozlenen": 0.5565,
-          "n": 9127
+          "tahmin": 0.5543,
+          "gozlenen": 0.5491,
+          "n": 9668
         },
         {
-          "tahmin": 0.6716,
-          "gozlenen": 0.6681,
-          "n": 11521
+          "tahmin": 0.6684,
+          "gozlenen": 0.6715,
+          "n": 11748
         },
         {
-          "tahmin": 0.7954,
-          "gozlenen": 0.7959,
-          "n": 12526
+          "tahmin": 0.783,
+          "gozlenen": 0.78,
+          "n": 9374
         },
         {
-          "tahmin": 0.8839,
-          "gozlenen": 0.8737,
-          "n": 6563
+          "tahmin": 0.8838,
+          "gozlenen": 0.8772,
+          "n": 12082
         },
         {
-          "tahmin": 0.9498,
-          "gozlenen": 0.9471,
-          "n": 10038
+          "tahmin": 0.9587,
+          "gozlenen": 0.9576,
+          "n": 7478
         }
       ],
       "karsilastirma_auroc": {
         "yalniz_ESI": 0.7087,
-        "lojistik_regresyon_ESIsiz": 0.8278,
-        "LightGBM_ESIsiz (ANA)": 0.8455,
-        "LightGBM_ESI_dahil": 0.855
+        "lojistik_regresyon_ESIsiz": 0.8279,
+        "LightGBM_ESIsiz (ANA)": 0.8457,
+        "LightGBM_ESI_dahil": 0.8551
       },
       "ESI3_test": {
         "n": 53812,
         "olay": 20098,
         "oran": 0.3735,
-        "auroc": 0.7959,
-        "auprc": 0.6965,
-        "brier": 0.17578,
-        "kalibrasyon_egim": 0.911,
+        "auroc": 0.7961,
+        "auprc": 0.6979,
+        "brier": 0.17573,
+        "kalibrasyon_egim": 0.91,
         "kalibrasyon_kesisim": -0.199,
         "beklenen_gozlenen": 1.082,
         "auroc_ci95": [
-          0.7922,
-          0.8
+          0.7924,
+          0.8002
         ]
       },
       "ESI2_3_test": {
         "n": 87793,
         "olay": 44019,
         "oran": 0.5014,
-        "auroc": 0.8243,
-        "auprc": 0.8184,
-        "brier": 0.17113,
-        "kalibrasyon_egim": 0.95,
-        "kalibrasyon_kesisim": 0.012,
+        "auroc": 0.8245,
+        "auprc": 0.8194,
+        "brier": 0.17105,
+        "kalibrasyon_egim": 0.949,
+        "kalibrasyon_kesisim": 0.011,
         "beklenen_gozlenen": 0.996
       },
       "alt_gruplar": {
@@ -324,22 +324,22 @@
             "n": 47078,
             "olay": 25006,
             "oran": 0.5312,
-            "auroc": 0.8451,
-            "auprc": 0.8504,
+            "auroc": 0.8453,
+            "auprc": 0.8515,
             "brier": 0.15996,
             "kalibrasyon_egim": 0.986,
-            "kalibrasyon_kesisim": -0.008,
-            "beklenen_gozlenen": 1.003
+            "kalibrasyon_kesisim": -0.01,
+            "beklenen_gozlenen": 1.004
           },
           "K": {
             "n": 55170,
             "olay": 25235,
             "oran": 0.4574,
-            "auroc": 0.843,
-            "auprc": 0.8145,
-            "brier": 0.1605,
-            "kalibrasyon_egim": 0.992,
-            "kalibrasyon_kesisim": -0.018,
+            "auroc": 0.8433,
+            "auprc": 0.8153,
+            "brier": 0.16036,
+            "kalibrasyon_egim": 0.99,
+            "kalibrasyon_kesisim": -0.019,
             "beklenen_gozlenen": 1.006
           }
         },
@@ -348,32 +348,32 @@
             "n": 61340,
             "olay": 21952,
             "oran": 0.3579,
-            "auroc": 0.824,
-            "auprc": 0.7263,
-            "brier": 0.15983,
-            "kalibrasyon_egim": 0.988,
-            "kalibrasyon_kesisim": -0.026,
+            "auroc": 0.8243,
+            "auprc": 0.7274,
+            "brier": 0.15973,
+            "kalibrasyon_egim": 0.987,
+            "kalibrasyon_kesisim": -0.027,
             "beklenen_gozlenen": 1.009
           },
           "ambulans": {
             "n": 38272,
             "olay": 26320,
             "oran": 0.6877,
-            "auroc": 0.795,
-            "auprc": 0.8845,
-            "brier": 0.16367,
+            "auroc": 0.7953,
+            "auprc": 0.8854,
+            "brier": 0.16365,
             "kalibrasyon_egim": 0.963,
-            "kalibrasyon_kesisim": 0.017,
-            "beklenen_gozlenen": 1.001
+            "kalibrasyon_kesisim": 0.015,
+            "beklenen_gozlenen": 1.002
           },
           "diger": {
             "n": 2636,
             "olay": 1969,
             "oran": 0.747,
-            "auroc": 0.864,
+            "auroc": 0.8641,
             "auprc": 0.9371,
-            "brier": 0.12052,
-            "kalibrasyon_egim": 1.161,
+            "brier": 0.12009,
+            "kalibrasyon_egim": 1.155,
             "kalibrasyon_kesisim": -0.075,
             "beklenen_gozlenen": 0.995
           }
@@ -383,56 +383,56 @@
             "n": 60010,
             "olay": 32908,
             "oran": 0.5484,
-            "auroc": 0.8373,
-            "auprc": 0.8523,
-            "brier": 0.16376,
-            "kalibrasyon_egim": 0.955,
-            "kalibrasyon_kesisim": 0.101,
-            "beklenen_gozlenen": 0.971
+            "auroc": 0.8376,
+            "auprc": 0.8534,
+            "brier": 0.16369,
+            "kalibrasyon_egim": 0.954,
+            "kalibrasyon_kesisim": 0.099,
+            "beklenen_gozlenen": 0.972
           },
           "Siyah": {
             "n": 21658,
             "olay": 8931,
             "oran": 0.4124,
             "auroc": 0.8389,
-            "auprc": 0.781,
-            "brier": 0.16039,
-            "kalibrasyon_egim": 0.99,
-            "kalibrasyon_kesisim": -0.156,
+            "auprc": 0.7817,
+            "brier": 0.16034,
+            "kalibrasyon_egim": 0.989,
+            "kalibrasyon_kesisim": -0.155,
             "beklenen_gozlenen": 1.06
           },
           "Diğer/bilinmiyor": {
             "n": 7949,
             "olay": 3800,
             "oran": 0.478,
-            "auroc": 0.878,
-            "auprc": 0.8589,
-            "brier": 0.1415,
+            "auroc": 0.8783,
+            "auprc": 0.8591,
+            "brier": 0.14139,
             "kalibrasyon_egim": 1.097,
-            "kalibrasyon_kesisim": -0.1,
-            "beklenen_gozlenen": 1.031
+            "kalibrasyon_kesisim": -0.104,
+            "beklenen_gozlenen": 1.033
           },
           "Asyalı": {
             "n": 4497,
             "olay": 1778,
             "oran": 0.3954,
-            "auroc": 0.8487,
+            "auroc": 0.8482,
             "auprc": 0.7941,
-            "brier": 0.1523,
-            "kalibrasyon_egim": 1.018,
-            "kalibrasyon_kesisim": -0.131,
-            "beklenen_gozlenen": 1.053
+            "brier": 0.15245,
+            "kalibrasyon_egim": 1.016,
+            "kalibrasyon_kesisim": -0.133,
+            "beklenen_gozlenen": 1.054
           },
           "Hispanik": {
             "n": 8134,
             "olay": 2824,
             "oran": 0.3472,
-            "auroc": 0.834,
-            "auprc": 0.7355,
-            "brier": 0.15675,
-            "kalibrasyon_egim": 0.988,
-            "kalibrasyon_kesisim": -0.341,
-            "beklenen_gozlenen": 1.153
+            "auroc": 0.8345,
+            "auprc": 0.7365,
+            "brier": 0.15648,
+            "kalibrasyon_egim": 0.989,
+            "kalibrasyon_kesisim": -0.336,
+            "beklenen_gozlenen": 1.151
           }
         },
         "ilac_gecmisi": {
@@ -440,23 +440,23 @@
             "n": 68361,
             "olay": 30889,
             "oran": 0.4519,
-            "auroc": 0.847,
-            "auprc": 0.8175,
-            "brier": 0.15808,
-            "kalibrasyon_egim": 1.006,
-            "kalibrasyon_kesisim": 0.007,
+            "auroc": 0.8472,
+            "auprc": 0.8183,
+            "brier": 0.15804,
+            "kalibrasyon_egim": 1.004,
+            "kalibrasyon_kesisim": 0.006,
             "beklenen_gozlenen": 0.998
           },
           "var": {
             "n": 33887,
             "olay": 19352,
             "oran": 0.5711,
-            "auroc": 0.8316,
-            "auprc": 0.8551,
-            "brier": 0.16464,
-            "kalibrasyon_egim": 0.968,
-            "kalibrasyon_kesisim": -0.045,
-            "beklenen_gozlenen": 1.015
+            "auroc": 0.8319,
+            "auprc": 0.8562,
+            "brier": 0.16448,
+            "kalibrasyon_egim": 0.969,
+            "kalibrasyon_kesisim": -0.046,
+            "beklenen_gozlenen": 1.016
           }
         },
         "onceki_basvuru": {
@@ -464,47 +464,47 @@
             "n": 62928,
             "olay": 28803,
             "oran": 0.4577,
-            "auroc": 0.8442,
-            "auprc": 0.8184,
-            "brier": 0.15978,
-            "kalibrasyon_egim": 1.003,
-            "kalibrasyon_kesisim": 0.012,
+            "auroc": 0.8444,
+            "auprc": 0.8192,
+            "brier": 0.15974,
+            "kalibrasyon_egim": 1.001,
+            "kalibrasyon_kesisim": 0.01,
             "beklenen_gozlenen": 0.996
           },
           "var": {
             "n": 39320,
             "olay": 21438,
             "oran": 0.5452,
-            "auroc": 0.8416,
-            "auprc": 0.8509,
-            "brier": 0.16101,
-            "kalibrasyon_egim": 0.977,
+            "auroc": 0.8419,
+            "auprc": 0.8519,
+            "brier": 0.16088,
+            "kalibrasyon_egim": 0.979,
             "kalibrasyon_kesisim": -0.05,
             "beklenen_gozlenen": 1.016
           }
         }
       },
       "ozellik_onemi_shap": {
-        "arrival_ambulance": 0.4659,
-        "prior_admits_365": 0.3591,
+        "arrival_ambulance": 0.4657,
+        "prior_admits_365": 0.3578,
         "spo2": 0.2191,
-        "prior_visits_365": 0.166,
-        "pain": 0.14,
-        "cc_transfer": 0.1203,
-        "hour_sin": 0.1038,
-        "med_count": 0.0919,
-        "temp_c": 0.0916,
-        "resp_rate": 0.087,
-        "heart_rate": 0.0859,
-        "male": 0.0824,
-        "cc_intihar": 0.0804,
-        "pulse_pressure": 0.0799,
-        "cc_gogus_agrisi": 0.0744,
-        "days_since_last_visit": 0.074,
-        "cc_karin_agrisi": 0.0712,
-        "cc_kesi": 0.0658,
-        "cc_nefes_darligi": 0.0654,
-        "dbp": 0.0631
+        "prior_visits_365": 0.1684,
+        "pain": 0.1402,
+        "cc_transfer": 0.12,
+        "hour_sin": 0.105,
+        "temp_c": 0.091,
+        "med_count": 0.0887,
+        "resp_rate": 0.0864,
+        "heart_rate": 0.0853,
+        "male": 0.0826,
+        "pulse_pressure": 0.0821,
+        "cc_intihar": 0.0806,
+        "days_since_last_visit": 0.0749,
+        "cc_gogus_agrisi": 0.0747,
+        "cc_karin_agrisi": 0.0705,
+        "cc_kesi": 0.0657,
+        "cc_nefes_darligi": 0.065,
+        "cc_count": 0.0627
       }
     },
     "kritik": {
@@ -517,385 +517,385 @@
         "bagging_freq": 1,
         "lambda_l2": 3.0
       },
-      "agac_sayisi": 229,
-      "ic_dogrulama_auroc_monoton": 0.8666,
-      "ic_dogrulama_auroc_kisitsiz": 0.8668,
+      "agac_sayisi": 288,
+      "ic_dogrulama_auroc_monoton": 0.8908,
+      "ic_dogrulama_auroc_kisitsiz": 0.8908,
       "test": {
         "n": 102248,
-        "olay": 3068,
-        "oran": 0.03,
-        "auroc": 0.8688,
-        "auprc": 0.2731,
-        "brier": 0.02458,
-        "kalibrasyon_egim": 0.981,
-        "kalibrasyon_kesisim": -0.085,
-        "beklenen_gozlenen": 1.03,
+        "olay": 7717,
+        "oran": 0.0755,
+        "auroc": 0.8943,
+        "auprc": 0.5284,
+        "brier": 0.04793,
+        "kalibrasyon_egim": 0.992,
+        "kalibrasyon_kesisim": -0.003,
+        "beklenen_gozlenen": 0.993,
         "auroc_ci95": [
-          0.8621,
-          0.8754
+          0.8908,
+          0.8981
         ]
       },
       "test_kalibrasyonsuz": {
         "n": 102248,
-        "olay": 3068,
-        "oran": 0.03,
-        "auroc": 0.8693,
-        "auprc": 0.2898,
-        "brier": 0.02453,
-        "kalibrasyon_egim": 0.985,
-        "kalibrasyon_kesisim": -0.008,
+        "olay": 7717,
+        "oran": 0.0755,
+        "auroc": 0.8945,
+        "auprc": 0.5425,
+        "brier": 0.04785,
+        "kalibrasyon_egim": 1.002,
+        "kalibrasyon_kesisim": 0.043,
         "beklenen_gozlenen": 0.975
       },
       "kalibrasyon_egrisi": [
         {
-          "tahmin": 0.0004,
-          "gozlenen": 0.0021,
-          "n": 13538
+          "tahmin": 0.0016,
+          "gozlenen": 0.003,
+          "n": 13596
         },
         {
-          "tahmin": 0.0027,
-          "gozlenen": 0.0035,
-          "n": 15035
+          "tahmin": 0.0031,
+          "gozlenen": 0.0047,
+          "n": 7194
         },
         {
-          "tahmin": 0.005,
-          "gozlenen": 0.0048,
-          "n": 7011
+          "tahmin": 0.0055,
+          "gozlenen": 0.0077,
+          "n": 10977
         },
         {
-          "tahmin": 0.0076,
-          "gozlenen": 0.0062,
-          "n": 7563
+          "tahmin": 0.0116,
+          "gozlenen": 0.0093,
+          "n": 11044
         },
         {
-          "tahmin": 0.011,
-          "gozlenen": 0.0074,
-          "n": 13536
+          "tahmin": 0.0174,
+          "gozlenen": 0.0152,
+          "n": 8862
         },
         {
-          "tahmin": 0.0128,
-          "gozlenen": 0.0136,
-          "n": 5301
+          "tahmin": 0.0257,
+          "gozlenen": 0.025,
+          "n": 9702
         },
         {
-          "tahmin": 0.0168,
-          "gozlenen": 0.0162,
-          "n": 11217
+          "tahmin": 0.0414,
+          "gozlenen": 0.0429,
+          "n": 12725
         },
         {
-          "tahmin": 0.0252,
-          "gozlenen": 0.0239,
-          "n": 9829
+          "tahmin": 0.0781,
+          "gozlenen": 0.0722,
+          "n": 9041
         },
         {
-          "tahmin": 0.0569,
-          "gozlenen": 0.052,
-          "n": 11566
+          "tahmin": 0.1438,
+          "gozlenen": 0.1422,
+          "n": 9777
         },
         {
-          "tahmin": 0.2236,
-          "gozlenen": 0.2243,
-          "n": 7652
+          "tahmin": 0.4705,
+          "gozlenen": 0.481,
+          "n": 9330
         }
       ],
       "karsilastirma_auroc": {
-        "yalniz_ESI": 0.7669,
-        "lojistik_regresyon_ESIsiz": 0.8573,
-        "LightGBM_ESIsiz (ANA)": 0.8688,
-        "LightGBM_ESI_dahil": 0.877
+        "yalniz_ESI": 0.7962,
+        "lojistik_regresyon_ESIsiz": 0.8837,
+        "LightGBM_ESIsiz (ANA)": 0.8943,
+        "LightGBM_ESI_dahil": 0.9022
       },
       "ESI3_test": {
         "n": 53812,
-        "olay": 503,
-        "oran": 0.0093,
-        "auroc": 0.7753,
-        "auprc": 0.0532,
-        "brier": 0.00917,
-        "kalibrasyon_egim": 0.837,
-        "kalibrasyon_kesisim": -1.028,
-        "beklenen_gozlenen": 1.521,
+        "olay": 969,
+        "oran": 0.018,
+        "auroc": 0.798,
+        "auprc": 0.09,
+        "brier": 0.01758,
+        "kalibrasyon_egim": 0.848,
+        "kalibrasyon_kesisim": -0.951,
+        "beklenen_gozlenen": 1.617,
         "auroc_ci95": [
-          0.754,
-          0.7959
+          0.7834,
+          0.8126
         ]
       },
       "ESI2_3_test": {
         "n": 87793,
-        "olay": 1738,
-        "oran": 0.0198,
-        "auroc": 0.8202,
-        "auprc": 0.1454,
-        "brier": 0.01801,
-        "kalibrasyon_egim": 0.933,
-        "kalibrasyon_kesisim": -0.332,
-        "beklenen_gozlenen": 1.126
+        "olay": 4553,
+        "oran": 0.0519,
+        "auroc": 0.8509,
+        "auprc": 0.3326,
+        "brier": 0.04061,
+        "kalibrasyon_egim": 0.951,
+        "kalibrasyon_kesisim": -0.171,
+        "beklenen_gozlenen": 1.055
       },
       "alt_gruplar": {
         "cinsiyet": {
           "E": {
             "n": 47078,
-            "olay": 1654,
-            "oran": 0.0351,
-            "auroc": 0.8622,
-            "auprc": 0.2839,
-            "brier": 0.02853,
-            "kalibrasyon_egim": 0.95,
-            "kalibrasyon_kesisim": -0.14,
-            "beklenen_gozlenen": 1.016
+            "olay": 4193,
+            "oran": 0.0891,
+            "auroc": 0.8866,
+            "auprc": 0.5398,
+            "brier": 0.05576,
+            "kalibrasyon_egim": 0.965,
+            "kalibrasyon_kesisim": -0.039,
+            "beklenen_gozlenen": 0.989
           },
           "K": {
             "n": 55170,
-            "olay": 1414,
-            "oran": 0.0256,
-            "auroc": 0.8728,
-            "auprc": 0.26,
-            "brier": 0.02121,
-            "kalibrasyon_egim": 1.011,
-            "kalibrasyon_kesisim": -0.024,
-            "beklenen_gozlenen": 1.046
+            "olay": 3524,
+            "oran": 0.0639,
+            "auroc": 0.8995,
+            "auprc": 0.515,
+            "brier": 0.04124,
+            "kalibrasyon_egim": 1.021,
+            "kalibrasyon_kesisim": 0.041,
+            "beklenen_gozlenen": 0.998
           }
         },
         "gelis": {
           "ayakta": {
             "n": 61340,
-            "olay": 842,
-            "oran": 0.0137,
-            "auroc": 0.8362,
-            "auprc": 0.1473,
-            "brier": 0.01243,
-            "kalibrasyon_egim": 0.912,
-            "kalibrasyon_kesisim": -0.326,
-            "beklenen_gozlenen": 1.033
+            "olay": 1738,
+            "oran": 0.0283,
+            "auroc": 0.8532,
+            "auprc": 0.2277,
+            "brier": 0.02419,
+            "kalibrasyon_egim": 0.946,
+            "kalibrasyon_kesisim": -0.119,
+            "beklenen_gozlenen": 0.98
           },
           "ambulans": {
             "n": 38272,
-            "olay": 1897,
-            "oran": 0.0496,
-            "auroc": 0.8355,
-            "auprc": 0.2975,
-            "brier": 0.03981,
-            "kalibrasyon_egim": 1.026,
-            "kalibrasyon_kesisim": 0.021,
-            "beklenen_gozlenen": 1.03
+            "olay": 5012,
+            "oran": 0.131,
+            "auroc": 0.8591,
+            "auprc": 0.5511,
+            "brier": 0.08042,
+            "kalibrasyon_egim": 1.02,
+            "kalibrasyon_kesisim": 0.027,
+            "beklenen_gozlenen": 1.001
           },
           "diger": {
             "n": 2636,
-            "olay": 329,
-            "oran": 0.1248,
-            "auroc": 0.8568,
-            "auprc": 0.4239,
-            "brier": 0.08639,
-            "kalibrasyon_egim": 0.949,
-            "kalibrasyon_kesisim": -0.098,
-            "beklenen_gozlenen": 1.019
+            "olay": 967,
+            "oran": 0.3668,
+            "auroc": 0.8903,
+            "auprc": 0.809,
+            "brier": 0.12848,
+            "kalibrasyon_egim": 0.975,
+            "kalibrasyon_kesisim": 0.054,
+            "beklenen_gozlenen": 0.976
           }
         },
         "irk": {
           "Beyaz": {
             "n": 60010,
-            "olay": 1818,
-            "oran": 0.0303,
-            "auroc": 0.8598,
-            "auprc": 0.266,
-            "brier": 0.02499,
-            "kalibrasyon_egim": 0.993,
-            "kalibrasyon_kesisim": -0.095,
-            "beklenen_gozlenen": 1.065
+            "olay": 4853,
+            "oran": 0.0809,
+            "auroc": 0.8819,
+            "auprc": 0.5032,
+            "brier": 0.05293,
+            "kalibrasyon_egim": 0.99,
+            "kalibrasyon_kesisim": -0.003,
+            "beklenen_gozlenen": 0.991
           },
           "Siyah": {
             "n": 21658,
-            "olay": 533,
-            "oran": 0.0246,
-            "auroc": 0.863,
-            "auprc": 0.2406,
-            "brier": 0.02075,
-            "kalibrasyon_egim": 0.997,
-            "kalibrasyon_kesisim": 0.023,
-            "beklenen_gozlenen": 0.975
+            "olay": 1100,
+            "oran": 0.0508,
+            "auroc": 0.8829,
+            "auprc": 0.4121,
+            "brier": 0.03701,
+            "kalibrasyon_egim": 0.969,
+            "kalibrasyon_kesisim": -0.128,
+            "beklenen_gozlenen": 1.049
           },
           "Diğer/bilinmiyor": {
             "n": 7949,
-            "olay": 445,
-            "oran": 0.056,
-            "auroc": 0.9016,
-            "auprc": 0.3801,
-            "brier": 0.04131,
-            "kalibrasyon_egim": 0.918,
-            "kalibrasyon_kesisim": -0.077,
-            "beklenen_gozlenen": 0.946
+            "olay": 1178,
+            "oran": 0.1482,
+            "auroc": 0.9419,
+            "auprc": 0.7553,
+            "brier": 0.06268,
+            "kalibrasyon_egim": 1.022,
+            "kalibrasyon_kesisim": 0.241,
+            "beklenen_gozlenen": 0.912
           },
           "Asyalı": {
             "n": 4497,
-            "olay": 107,
-            "oran": 0.0238,
-            "auroc": 0.903,
-            "auprc": 0.261,
-            "brier": 0.01975,
-            "kalibrasyon_egim": 1.079,
-            "kalibrasyon_kesisim": 0.189,
-            "beklenen_gozlenen": 1.012
+            "olay": 248,
+            "oran": 0.0551,
+            "auroc": 0.9023,
+            "auprc": 0.5032,
+            "brier": 0.03649,
+            "kalibrasyon_egim": 1.046,
+            "kalibrasyon_kesisim": 0.072,
+            "beklenen_gozlenen": 1.01
           },
           "Hispanik": {
             "n": 8134,
-            "olay": 165,
-            "oran": 0.0203,
-            "auroc": 0.8328,
-            "auprc": 0.1827,
-            "brier": 0.01809,
-            "kalibrasyon_egim": 0.848,
-            "kalibrasyon_kesisim": -0.495,
-            "beklenen_gozlenen": 1.052
+            "olay": 338,
+            "oran": 0.0416,
+            "auroc": 0.8676,
+            "auprc": 0.3694,
+            "brier": 0.032,
+            "kalibrasyon_egim": 0.867,
+            "kalibrasyon_kesisim": -0.427,
+            "beklenen_gozlenen": 1.115
           }
         },
         "ilac_gecmisi": {
           "yok": {
             "n": 68361,
-            "olay": 1848,
-            "oran": 0.027,
-            "auroc": 0.88,
-            "auprc": 0.2848,
-            "brier": 0.02193,
-            "kalibrasyon_egim": 0.979,
-            "kalibrasyon_kesisim": -0.118,
-            "beklenen_gozlenen": 1.054
+            "olay": 5046,
+            "oran": 0.0738,
+            "auroc": 0.9076,
+            "auprc": 0.5615,
+            "brier": 0.04481,
+            "kalibrasyon_egim": 1.005,
+            "kalibrasyon_kesisim": -0.007,
+            "beklenen_gozlenen": 1.009
           },
           "var": {
             "n": 33887,
-            "olay": 1220,
-            "oran": 0.036,
-            "auroc": 0.8443,
-            "auprc": 0.2553,
-            "brier": 0.02993,
-            "kalibrasyon_egim": 0.983,
-            "kalibrasyon_kesisim": -0.032,
-            "beklenen_gozlenen": 0.992
+            "olay": 2671,
+            "oran": 0.0788,
+            "auroc": 0.8655,
+            "auprc": 0.461,
+            "brier": 0.05421,
+            "kalibrasyon_egim": 0.968,
+            "kalibrasyon_kesisim": -0.001,
+            "beklenen_gozlenen": 0.963
           }
         },
         "onceki_basvuru": {
           "yok": {
             "n": 62928,
-            "olay": 1739,
-            "oran": 0.0276,
-            "auroc": 0.8785,
-            "auprc": 0.2842,
-            "brier": 0.02243,
-            "kalibrasyon_egim": 0.971,
-            "kalibrasyon_kesisim": -0.134,
-            "beklenen_gozlenen": 1.051
+            "olay": 4801,
+            "oran": 0.0763,
+            "auroc": 0.9072,
+            "auprc": 0.5667,
+            "brier": 0.046,
+            "kalibrasyon_egim": 1.007,
+            "kalibrasyon_kesisim": 0.002,
+            "beklenen_gozlenen": 1.006
           },
           "var": {
             "n": 39320,
-            "olay": 1329,
-            "oran": 0.0338,
-            "auroc": 0.8522,
-            "auprc": 0.2592,
-            "brier": 0.02802,
-            "kalibrasyon_egim": 0.997,
-            "kalibrasyon_kesisim": -0.01,
-            "beklenen_gozlenen": 1.002
+            "olay": 2916,
+            "oran": 0.0742,
+            "auroc": 0.8715,
+            "auprc": 0.4603,
+            "brier": 0.05101,
+            "kalibrasyon_egim": 0.97,
+            "kalibrasyon_kesisim": -0.014,
+            "beklenen_gozlenen": 0.972
           }
         }
       },
       "ozellik_onemi_shap": {
-        "arrival_ambulance": 0.3183,
-        "pain": 0.252,
-        "shock_index": 0.1454,
-        "temp_c": 0.1207,
-        "spo2": 0.1133,
-        "sbp": 0.1125,
-        "heart_rate": 0.0873,
-        "dbp": 0.0852,
-        "pulse_pressure": 0.081,
-        "resp_rate": 0.079,
-        "prior_admits_365": 0.0757,
-        "map": 0.0728,
-        "med_count": 0.0725,
-        "male": 0.0652,
-        "days_since_last_visit": 0.0581,
-        "cc_count": 0.058,
-        "med_insulin": 0.0539,
-        "prior_critical_365": 0.0509,
-        "med_antihypertensive": 0.0467,
-        "arrival_other": 0.0453
+        "arrival_ambulance": 0.4203,
+        "pain": 0.2377,
+        "shock_index": 0.1851,
+        "resp_rate": 0.1514,
+        "spo2": 0.143,
+        "heart_rate": 0.1184,
+        "male": 0.1129,
+        "temp_c": 0.109,
+        "pulse_pressure": 0.0946,
+        "prior_critical_365": 0.0927,
+        "cc_transfer": 0.0924,
+        "prior_visits_365": 0.0904,
+        "prior_admits_365": 0.085,
+        "days_since_last_visit": 0.0848,
+        "sbp": 0.0847,
+        "arrival_other": 0.0812,
+        "map": 0.0719,
+        "dbp": 0.063,
+        "cc_nefes_darligi": 0.0548,
+        "cc_ekstremite_yaralanma": 0.0486
       }
     }
   },
   "urun": {
     "referans_oranlar_kalibrasyon": {
-      "kritik_ESI2_ort": 0.0395,
-      "kritik_ESI3_ort": 0.0115,
+      "kritik_ESI2_ort": 0.1088,
+      "kritik_ESI3_ort": 0.0194,
       "yatis_ESI2_ort": 0.7085,
       "yatis_ESI3_ort": 0.3873
     },
     "esikler": {
-      "gizli_risk_kritik": 0.079,
-      "gizli_risk_yatis": 0.8426,
-      "oncelik_P2_puan": 75.55,
-      "oncelik_P3_puan": 43.85,
+      "gizli_risk_kritik": 0.1931,
+      "gizli_risk_yatis": 0.8178,
+      "oncelik_P2_puan": 74.7,
+      "oncelik_P3_puan": 42.55,
       "agirlik_kritik": 0.7,
       "agirlik_yatis": 0.3
     },
     "gizli_risk_uyarisi_test": {
-      "ESI3_icinde_uyari_orani": 0.0778,
-      "uyari_alanlarda_yatis": 0.786,
-      "uyari_alanlarda_kritik": 0.0378,
-      "uyari_almayan_ESI3_yatis": 0.339,
-      "uyari_almayan_ESI3_kritik": 0.007,
+      "ESI3_icinde_uyari_orani": 0.0896,
+      "uyari_alanlarda_yatis": 0.826,
+      "uyari_alanlarda_kritik": 0.0722,
+      "uyari_almayan_ESI3_yatis": 0.329,
+      "uyari_almayan_ESI3_kritik": 0.0127,
       "ESI2_yatis": 0.704,
-      "ESI2_kritik": 0.0363,
-      "ESI3_kritiklerin_yakalanma_orani": 0.314
+      "ESI2_kritik": 0.1055,
+      "ESI3_kritiklerin_yakalanma_orani": 0.359
     },
     "oncelik_duzeyleri_ESI3_test": {
       "P1 (gizli yüksek risk)": {
-        "ESI3_icindeki_pay": 0.078,
-        "kritik_oran": 0.0378,
-        "yatis_oran": 0.786,
-        "n": 4185
+        "ESI3_icindeki_pay": 0.09,
+        "kritik_oran": 0.0722,
+        "yatis_oran": 0.826,
+        "n": 4819
       },
       "P2": {
-        "ESI3_icindeki_pay": 0.171,
-        "kritik_oran": 0.0179,
-        "yatis_oran": 0.606,
-        "n": 9184
+        "ESI3_icindeki_pay": 0.163,
+        "kritik_oran": 0.0375,
+        "yatis_oran": 0.582,
+        "n": 8745
       },
       "P3": {
         "ESI3_icindeki_pay": 0.349,
-        "kritik_oran": 0.0071,
-        "yatis_oran": 0.392,
-        "n": 18801
+        "kritik_oran": 0.0117,
+        "yatis_oran": 0.383,
+        "n": 18757
       },
       "P4": {
-        "ESI3_icindeki_pay": 0.402,
-        "kritik_oran": 0.0022,
+        "ESI3_icindeki_pay": 0.399,
+        "kritik_oran": 0.0034,
         "yatis_oran": 0.179,
-        "n": 21642
+        "n": 21491
       }
     },
     "oncelik_puani_auroc_ESI3": {
-      "kritik": 0.7729,
-      "yatis": 0.7471
+      "kritik": 0.8001,
+      "yatis": 0.7466
     },
     "kuyruk_simulasyonu_ESI3": {
       "kuyruk_sayisi": 3000,
       "kuyruk_buyuklugu": 50,
-      "kritik_hasta_toplam": 1400,
+      "kritik_hasta_toplam": 2720,
       "kritik_hastanin_medyan_sirasi": {
-        "model": 8.0,
-        "rastgele": 27.0
+        "model": 7.0,
+        "rastgele": 25.0
       },
       "kritik_hastalarin_ilk5te_olma_orani": {
-        "model": 0.4,
-        "rastgele": 0.085
+        "model": 0.425,
+        "rastgele": 0.097
       },
       "ilk10_yatis_orani": {
-        "model": 0.683,
+        "model": 0.685,
         "rastgele": 0.374
       }
     },
     "karar_egrisi_yatis": [
       {
         "esik": 0.2,
-        "model": 0.3869,
+        "model": 0.3868,
         "ESI_1_2": 0.255,
         "herkes": 0.3582
       },
@@ -907,7 +907,7 @@
       },
       {
         "esik": 0.4,
-        "model": 0.2954,
+        "model": 0.2959,
         "ESI_1_2": 0.2082,
         "herkes": 0.1443
       },
@@ -919,12 +919,12 @@
       },
       {
         "esik": 0.6,
-        "model": 0.2024,
+        "model": 0.2033,
         "ESI_1_2": 0.1146,
         "herkes": -0.2836
       }
     ]
   },
-  "sizinti_testi_karisik_etiket_auroc": 0.503,
-  "sure_sn": 795.0
+  "sizinti_testi_karisik_etiket_auroc": 0.5195,
+  "sure_sn": 859.9
 }

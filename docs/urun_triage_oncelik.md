@@ -1,4 +1,4 @@
-# Triaj Öncelik Asistanı (araştırma prototipi, v1)
+# Triaj Öncelik Asistanı (araştırma prototipi, v1.1)
 
 > **Klinik kullanım için onaylı değildir.** Klinik karar destek amaçlı bir araştırma prototipidir. Demo yalnızca
 > sentetik (uydurma) hastalarla çalışır. Son karar klinisyene aittir; düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.
@@ -11,11 +11,11 @@ Sarı (veya yeşil) alanda bekleyen her hasta için triaj anındaki bilgilerden 
 
 | Çıktı | Anlamı |
 |---|---|
-| **Kritik müdahale riski** | Acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı gerekmesi veya acilde ölüm |
+| **Kritik sonuç riski** | Gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı gerekmesi veya acilde ölüm |
 | **Yatış olasılığı** | Servis/YBÜ yatışı veya başka hastaneye sevk |
 | **Öncelik puanı (0–100)** | Sarı alan referans popülasyonunda kritik riskin (ağırlık 0,7) ve yatış riskinin (0,3) yüzdelik sırası |
 | **Öncelik düzeyi** | P1 Hemen (10 dk) · P2 Çok öncelikli (30 dk) · P3 Öncelikli (60 dk) · P4 Standart (120 dk) |
-| **Gizli yüksek risk (P1)** | Hasta, ESI 2 hastaları kadar riskli görünüyor (kritik risk ≥ %7,9 veya yatış ≥ %84). Akışı kesen tek uyarı |
+| **Gizli yüksek risk (P1)** | Hasta, ESI 2 hastaları kadar riskli görünüyor (kritik risk ≥ %19 veya yatış ≥ %82). Akışı kesen tek uyarı |
 | **Gerekçeler** | İki modelin SHAP katkılarından en etkili 3 neden, klinik dille |
 
 Kuyruk sırası: etkin düzey → öncelik puanı → bekleme süresi. Hedef süresini aşan P3/P4 hasta bir düzey yükselir (yaşlanma);
@@ -24,11 +24,12 @@ böylece düşük skorlu hasta süresiz bekletilmez. Model ESI'yi veya renk kodu
 ## Kritik sonuç tanımı: neden bu seçildi?
 
 Aciliyet için yalnızca yatışı hedef almak yetersiz: yatış, yatak durumu ve hekim alışkanlığından etkilenir ve "bu hasta ne kadar
-çabuk görülmeli?" sorusunu doğrudan yanıtlamaz. YBÜ yatışı ve ölüm MIMIC-IV `hosp`/`icu` modülünde, projede henüz yok.
-Bu yüzden MIMIC-IV-ED içinden türetilebilen üç vekil gösterge değerlendirildi:
+çabuk görülmeli?" sorusunu doğrudan yanıtlamaz. Hastane mortalitesi MIMIC-IV `hosp` modülünde, projede henüz yok.
+Şu adaylar değerlendirildi:
 
 | Aday | Değerlendirme | Karar |
 |---|---|---|
+| **12 saat içinde YBÜ yatışı** (`icu/icustays`, aynı `hadm_id`) | Plandaki ikincil sonucun karşılığı. Acil başvurularının %6'sı; ESI ile güçlü gradyan. Acilden YBÜ'ye geçişin medyanı 5,6 saat | **Seçildi (v1.1)** |
 | **Pyxis'te kritik ilaç + acilde ölüm** | Nesnel tedavi kaydı, triaj kararından bağımsız. ESI ile güçlü gradyan: ESI 1 %16, ESI 2 %3,7, ESI 3 %1,0, ESI 4 %0,1. İlk kritik ilacın medyan zamanı gelişten 1,5 saat sonra (%87'si ilk 6 saatte), yani zamana duyarlı | **Seçildi** |
 | ESI 1 | Hemşirenin triaj kararıdır; hedefe eklemek, modelin hemşireyi taklit etmesine yol açar (döngüsellik) ve ESI'siz modelin amacını bozar | Hedefe eklenmedi |
 | Yatış | Ayrı bir çıktı olarak tutuldu (yatak planlaması, plan uyumu); öncelik puanında %30 ağırlık | İkincil çıktı |
@@ -36,7 +37,8 @@ Bu yüzden MIMIC-IV-ED içinden türetilebilen üç vekil gösterge değerlendir
 Kritik ilaç listesi (`triage/outcomes.py`): norepinefrin, epinefrin, fenilefrin (IV), vazopressin, dopamin, dobutamin;
 süksinilkolin, roküronyum, veküronyum, etomidat; adenozin, IV atropin, IV amiodaron, alteplaz, %50 dekstroz, IV nalokson,
 sodyum bikarbonat, mannitol, %3 NaCl. Propofol (prosedürel sedasyonda da kullanılır) ve buprenorfin-nalokson dahil edilmedi.
-Kritik sonuç oranı %3,0; bunların %87'si yatırıldı.
+İki bileşen birlikte: kritik sonuç oranı %7,5 (yalnız ilaç/ölüm %3,0, yalnız YBÜ %6,0). ESI'ye göre oran: ESI 1 %39, ESI 2 %10,5,
+ESI 3 %1,8, ESI 4 %0,1. v1'de (yalnız ilaç + ölüm) kritik AUROC 0,869 idi; YBÜ eklenince 0,894'e çıktı.
 
 ## Veri ve özellikler
 
@@ -46,7 +48,7 @@ Kritik sonuç oranı %3,0; bunların %87'si yatırıldı.
   ağrı ve "değerlendirilemedi" bayrağı, cinsiyet, geliş şekli, geliş saati, son 12 ay/30 gün başvuru-yatış-kritik olay,
   **triaj öncesi ilaç geçmişi** ve **150 maddelik yapılandırılmış şikâyet listesi** (CEDIS benzeri, Türkçe).
 - **Sızıntı önlemi:** aynı başvurunun ilaç listesi (medrecon) kullanılmadı; yerine son 365 gündeki önceki başvurularda kayıtlı
-  ilaçlar kullanıldı (canlıda e-Reçete geçmişinin karşılığı). Etiketi karıştırılmış veride AUROC 0,503.
+  ilaçlar kullanıldı (canlıda e-Reçete geçmişinin karşılığı). Etiketi karıştırılmış veride eğitilen model test setinde AUROC 0,52 veriyor (sinyal yok).
 - **Şikâyet:** serbest İngilizce metin yerine yapılandırılmış liste. Sınamada 150 serbest terimle neredeyse aynı sonucu verdi
   (yatış 0,8445'e karşı 0,8451), bu yüzden Türkiye'ye taşınabilir liste seçildi. Arayüzde aranabilir açılır listedir.
 - **Yaş yok:** MIMIC-IV-ED'de yaş bulunmuyor. Arayüzde gösterilir ama bu sürüm modele girmez. `hosp` modülü ilk iş.
@@ -56,36 +58,37 @@ Kritik sonuç oranı %3,0; bunların %87'si yatırıldı.
 LightGBM, klinik monotonluk kısıtıyla (SpO₂ düştükçe ve geçmiş yatış arttıkça risk azalmaz; iç doğrulamada maliyeti 0,0002),
 izotonik kalibrasyon. Ayrıntılı ölçütler: [`model_card_triage_v1.json`](model_card_triage_v1.json).
 
-| | Kritik müdahale | Yatış |
+| | Kritik sonuç | Yatış |
 |---|---|---|
-| **Model (ESI'siz, ana)** | **0,869** (%95 GA 0,862–0,875) | **0,846** (0,843–0,848) |
-| Yalnızca ESI | 0,767 | 0,709 |
-| Lojistik regresyon (ESI'siz) | 0,857 | 0,828 |
-| LightGBM + ESI (karşılaştırma) | 0,877 | 0,855 |
-| Kalibrasyon eğimi / B/G oranı | 0,98 / 1,03 | 0,99 / 1,01 |
-| Yalnız ESI 3 içinde AUROC | 0,775 | 0,796 |
+| **Model (ESI'siz, ana)** | **0,894** (%95 GA 0,891–0,898) | **0,846** (0,843–0,848) |
+| Yalnızca ESI | 0,796 | 0,709 |
+| Lojistik regresyon (ESI'siz) | 0,884 | 0,828 |
+| LightGBM + ESI (karşılaştırma) | 0,902 | 0,855 |
+| Kalibrasyon eğimi / B/G oranı | 0,99 / 0,99 | 0,99 / 1,01 |
+| Yalnız ESI 3 içinde AUROC | 0,798 | 0,796 |
 
 **Sarı alan (ESI 3) içinde öncelik düzeyleri (test):**
 
-| Düzey | Hastaların payı | Kritik müdahale | Yatış |
+| Düzey | Hastaların payı | Kritik sonuç | Yatış |
 |---|---|---|---|
-| P1 gizli yüksek risk | %7,8 | %3,78 | %79 |
-| P2 | %17,1 | %1,79 | %61 |
-| P3 | %34,9 | %0,71 | %39 |
-| P4 | %40,2 | %0,22 | %18 |
-| *Karşılaştırma: ESI 2* | | *%3,63* | *%70* |
+| P1 gizli yüksek risk | %9,0 | %7,2 | %83 |
+| P2 | %16,3 | %3,8 | %58 |
+| P3 | %34,9 | %1,2 | %38 |
+| P4 | %39,9 | %0,3 | %18 |
+| *Karşılaştırma: ESI 2* | | *%10,6* | *%70* |
 
-P1 uyarısı ESI 3'ün %7,8'ine çıkıyor (plan bütçesi ≤ %10) ve bu hastalar ESI 2 düzeyinde kritik müdahale ve yatış gösteriyor.
+P1 uyarısı ESI 3'ün %9,0'una çıkıyor (plan bütçesi ≤ %10). Bu hastalarda yatış ESI 2'nin üstünde (%83), kritik sonuç ESI 3
+ortalamasının 4 katı (%7,2) ama ESI 2'nin (%10,6) biraz altında.
 
-**50 kişilik sarı alan simülasyonu (3.000 rastgele kuyruk, test hastaları):** kritik hastanın medyan sırası model ile **8.**,
-geliş sırasında 27.; kritik hastaların ilk 5'te olma oranı **%40**'a karşı %9; ilk 10 hastada yatış oranı %68'e karşı %37.
+**50 kişilik sarı alan simülasyonu (3.000 rastgele kuyruk, test hastaları):** kritik hastanın medyan sırası model ile **7.**,
+geliş sırasında 25.; kritik hastaların ilk 5'te olma oranı **%43**'e karşı %10; ilk 10 hastada yatış oranı %68'e karşı %37.
 
 **Karar eğrisi (yatış):** %20–60 eşik aralığının tamamında model, "ESI 1–2'yi yatır" ve "herkesi yatır" stratejilerinden yüksek net fayda veriyor.
 
-**Adalet:** Kadın/erkek AUROC farkı ≤ 0,011. Irk modele girmez; ırk grupları arasında kritik sonuçta en düşük 0,833 (Hispanik),
-yatışta 0,834. Planın ≤ 0,03 hedefi bazı karşılaştırmalarda aşılıyor (ör. kritik: Hispanik 0,833, Asyalı 0,903); dış doğrulamada izlenmeli.
+**Adalet:** Kadın/erkek AUROC farkı ≤ 0,013. Irk modele girmez; ırk grupları arasında kritik sonuçta en düşük 0,868 (Hispanik),
+yatışta 0,835. Planın ≤ 0,03 hedefi bazı karşılaştırmalarda aşılıyor (ör. kritik: Hispanik 0,868, Asyalı 0,902); dış doğrulamada izlenmeli.
 
-**Bilinen zayıflıklar:** Model ESI'yi bilmediği için ESI 3 içinde kritik riski bir miktar fazla tahmin ediyor (B/G 1,5); sıralama
+**Bilinen zayıflıklar:** Model ESI'yi bilmediği için ESI 3 içinde kritik riski bir miktar fazla tahmin ediyor (B/G 1,6); sıralama
 etkilenmez ama yüzde değerleri sarı alanda temkinle okunmalı. Tek merkez, ABD, 2011–2019. Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı.
 
 ## Arayüz
@@ -109,7 +112,7 @@ etkilenmez ama yüzde değerleri sarı alanda temkinle okunmalı. Tek merkez, AB
 ```bash
 pip install -r requirements.txt
 # 1) Veri seti (yerelde, PhysioNet DUA kapsamında)
-python -m triage.build_dataset --ed /yol/mimic-iv-ed-2.2/ed --out data/triage_dataset.parquet
+python -m triage.build_dataset --ed /yol/mimic-iv-ed-2.2/ed --icu /yol/mimiciv/3.1/icu/icustays.csv.gz --out data/triage_dataset.parquet
 # 2) Eğitim + doğrulama (~15 dk, 4 çekirdek)
 python -m triage.train --data data/triage_dataset.parquet --out models/triage_v1
 # 3) Arayüz
@@ -118,15 +121,15 @@ TRIAGE_MODEL=models/triage_v1 uvicorn app.server:app --port 8000   # http://loca
 python -m pytest -q tests
 ```
 
-Eğitilmiş model paketi MIMIC'ten türetildiği için depoya konmadı; proje klasöründe `urun/model_triage_v1/` altında duruyor.
+Eğitilmiş model paketi MIMIC'ten türetildiği için depoya konmadı; proje klasöründe `urun/model_triage_v1_1/` altında duruyor (v1, YBÜ'süz: `urun/model_triage_v1/`).
 
 ## Plan ile uyum ve sonraki adımlar
 
 Plandaki kararlar uygulandı: ESI'siz ana model, gizli yüksek risk tanımı ve ≤ %10 bütçe, SHAP gerekçeleri, monoton kısıtlı
 gradient boosting, lojistik taban karşılaştırması, kalibrasyon, bootstrap GA, karar eğrisi, alt grup raporu, sızıntı testleri,
 kapsam dışı hastalar (18 yaş altı, gebe, travma ekibi) için skor gösterilmemesi, güvenli arıza (skor hesaplanamazsa kayıt yine yapılır),
-denetim kaydı. Yeni: kritik müdahale çıktısı, öncelik puanı/düzeyleri ve canlı bekleme kuyruğu.
+denetim kaydı. Yeni: kritik sonuç çıktısı, öncelik puanı/düzeyleri ve canlı bekleme kuyruğu.
 
-Sonraki adımlar: (1) MIMIC-IV `hosp`/`icu` ile yaş, YBÜ ve 24 saatlik ölüm eklemek ve kritik sonucu genişletmek;
+Sonraki adımlar: (1) MIMIC-IV `hosp` ile yaş, kronik hastalık yükü ve hastane ölümünü eklemek;
 (2) `anchor_year_group` ile zaman bazlı doğrulama; (3) MC-MED dış doğrulaması; (4) triaj hemşireleriyle kullanılabilirlik testi
 ve hedef sürelerin klinisyenlerle kesinleştirilmesi; (5) Türkiye pilot verisiyle yeniden kalibrasyon.

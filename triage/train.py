@@ -117,6 +117,15 @@ def net_benefit(y, decide, pt):
     return tp / n - fp / n * pt / (1 - pt)
 
 
+def shuffled_label_auc(X, y, tr, te, rounds=100):
+    """Sızıntı testi: karıştırılmış etiketle sabit sayıda ağaç eğitilir, gerçek test etiketinde AUROC ~0,5 olmalı.
+    (Karıştırılmış iç doğrulamayla erken durdurma seyrek sonuçlarda yanlı düşük AUROC verebildiği için kullanılmaz.)"""
+    yp = np.random.default_rng(SEED).permutation(y[tr])
+    m = lgb.train(dict(objective="binary", verbose=-1, num_leaves=31, min_child_samples=200, learning_rate=0.05,
+                       seed=SEED, num_threads=4), lgb.Dataset(X[tr], yp), rounds)
+    return round(float(roc_auc_score(y[te], m.predict(X[te]))), 4)
+
+
 class Calibrator:
     """İzotonik kalibrasyon; parça parça doğrusal interpolasyon (sıralamayı korur)."""
 
@@ -346,10 +355,7 @@ def main() -> None:
                     "herkes": round(float(net_benefit(ya[hv], np.ones(hv.sum(), int), pt)), 4)})
     card["urun"]["karar_egrisi_yatis"] = dca
     # sızıntı testi: etiketi karıştırılmış veride AUROC ~0,5 olmalı
-    rng = np.random.default_rng(SEED)
-    yperm = rng.permutation(df.kritik.values[itr])
-    mp = fit_lgb(X.values[itr], yperm, X.values[iva], rng.permutation(df.kritik.values[iva]), grid[0])
-    card["sizinti_testi_karisik_etiket_auroc"] = round(float(roc_auc_score(df.kritik.values[te], mp.predict(X.values[te]))), 4)
+    card["sizinti_testi_karisik_etiket_auroc"] = shuffled_label_auc(X.values, df.kritik.values, tr, te)
     card["sure_sn"] = round(time.time() - t0, 1)
 
     joblib.dump(bundle, a.out / "bundle.joblib", compress=3)

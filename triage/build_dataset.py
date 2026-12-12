@@ -54,7 +54,7 @@ def _window_counts(key: np.ndarray, t: np.ndarray, sid: np.ndarray, days: int, c
     return c[idx] - c[left]
 
 
-def build(ed_dir: Path) -> pd.DataFrame:
+def build(ed_dir: Path, icu_file: Path | None = None) -> pd.DataFrame:
     r = lambda f: pd.read_csv(ed_dir / f, low_memory=False)
     st = r("edstays.csv.gz")
     tr = r("triage.csv.gz")
@@ -63,7 +63,8 @@ def build(ed_dir: Path) -> pd.DataFrame:
 
     st["intime"] = pd.to_datetime(st.intime)
     df = st.merge(tr, on=["subject_id", "stay_id"], how="inner")
-    y = label_outcomes(st, px)
+    icu = pd.read_csv(icu_file) if icu_file else None
+    y = label_outcomes(st, px, icu)
     df = df.join(y, on="stay_id")
 
     # --- kanonik alanlar ---
@@ -121,9 +122,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ed", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("data/triage_dataset.parquet"))
+    ap.add_argument("--icu", type=Path, default=None, help="MIMIC-IV icu/icustays.csv.gz (kritik sonuca 12 sa YBÜ ekler)")
     a = ap.parse_args()
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    df = build(a.ed)
+    df = build(a.ed, a.icu)
     df.to_parquet(a.out, index=False)
     print(f"{len(df):,} başvuru yazıldı → {a.out}")
     print("yatış oranı", round(df.yatis.mean(), 3), "kritik oranı", round(df.kritik.mean(), 4))
