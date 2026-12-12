@@ -1,4 +1,4 @@
-# triAIge: Triaj Öncelik Asistanı
+# TriAIge: Triaj Öncelik Asistanı
 
 "Açık Verilerden Bilimsel Hipoteze" çalışmasının deposu. Acil serviste aynı triaj seviyesinde (sarı alan) bekleyen hastaları,
 triaj anında bilinen bilgilerle kritik olay ve yatış riskine göre sıralayan bir karar destek prototipi ve arkasındaki analiz.
