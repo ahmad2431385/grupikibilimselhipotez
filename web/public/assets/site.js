@@ -9,10 +9,11 @@
     nav.outerHTML =
       '<div class="ribbon" role="note"><b>Araştırma prototipi.</b> Klinik kullanım için onaylı değildir. Demo yalnızca uydurma (sentetik) hastalarla çalışır.</div>' +
       '<header class="nav"><div class="wrap">' +
-      '<a class="brand" href="/">' + LOGO + "<span>Triaj Öncelik Asistanı</span></a>" +
+      '<a class="brand" href="/">' + LOGO + '<span class="brand-name">tri<i>AI</i>ge</span><span class="brand-desc">Triaj Öncelik Asistanı</span></a>' +
       '<button class="menu-btn" id="menuBtn" aria-label="Menü" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/></svg></button>' +
       '<nav class="links" id="links">' +
       '<a href="/#nasil">Nasıl çalışır</a>' +
+      '<a href="/#ekranlar">Ekranlar</a>' +
       '<a href="/#sonuclar">Sonuçlar</a>' +
       '<a href="/hakkinda.html"' + cur("/hakkinda.html") + ">Ürün hakkında</a>" +
       '<a href="/kvkk.html"' + cur("/kvkk.html") + ">KVKK</a>" +
@@ -33,11 +34,11 @@
     var y = new Date().getFullYear();
     footer.outerHTML =
       '<footer><div class="wrap">' +
-      '<div><a class="brand" href="/" style="color:#fff">' + LOGO + "<span>Triaj Öncelik Asistanı</span></a>" +
+      '<div><a class="brand" href="/" style="color:#fff">' + LOGO + '<span class="brand-name">tri<i>AI</i>ge</span><span class="brand-desc">Triaj Öncelik Asistanı</span></a>' +
       '<p style="margin-top:14px">Acil serviste bekleyen hastaların aciliyetini triaj anındaki bilgilerle sıralayan, açıklanabilir bir klinik karar destek prototipi.</p></div>' +
       '<div><h4>Ürün</h4><ul><li><a href="/#nasil">Nasıl çalışır</a></li><li><a href="/#sonuclar">Sonuçlar</a></li><li><a href="/hakkinda.html">Ürün hakkında</a></li><li><a href="/demo/">Demo</a></li></ul></div>' +
       '<div><h4>Yasal</h4><ul><li><a href="/kvkk.html">KVKK aydınlatma metni</a></li><li><a href="/gizlilik.html">Gizlilik politikası</a></li><li><a href="/cerez.html">Çerez politikası</a></li><li><a href="/kosullar.html">Kullanım koşulları</a></li></ul></div>' +
-      '<div class="fine">© ' + y + " Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. " +
+      '<div class="fine">© ' + y + " triAIge · Triaj Öncelik Asistanı. Araştırma prototipidir; tıbbi cihaz değildir, klinik kullanım için onaylı değildir ve tanı ya da tedavi önerisi vermez. " +
       "Model, PhysioNet üzerinden erişilen MIMIC-IV verisiyle geliştirilmiştir; sitede hiçbir gerçek hasta verisi bulunmaz.</div>" +
       "</div></footer>";
   }

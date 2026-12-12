@@ -1,8 +1,8 @@
 :root{
   --bg:#F6F7FB; --panel:#FFFFFF; --ink:#0F172A; --ink2:#334155; --muted:#64748B; --line:#E5E7EF; --line2:#EEF0F6;
   --brand:#5B21B6; --brand2:#7C3AED; --brand-soft:#EDE9FE; --brand-ink:#3B0764;
-  --p1:#4C1D95; --p2:#7C3AED; --p3:#DDD6FE; --p3-ink:#4C1D95; --p4:#EEF1F6; --p4-ink:#475569;
-  --warn:#B45309; --warn-soft:#FFF4E5; --ok:#0F766E;
+  --p1:#B91C1C; --p1-soft:#FEF2F2; --p1-line:#FECACA; --p2:#EA580C; --p3:#FDE68A; --p3-ink:#78350F; --p4:#E8ECF2; --p4-ink:#475569;
+  --warn:#B91C1C; --warn-soft:#FEF2F2; --ok:#0F766E;
   --radius:12px; --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 16px rgba(15,23,42,.06);
   font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
@@ -246,3 +246,86 @@ table.simple td.num{text-align:right}
 .bars.wide .row{grid-template-columns:200px 1fr 64px}
 
 a.btn{text-decoration:none}
+
+/* ================= v1.4 arayüz: sıkı kuyruk, aciliyet renkleri, uyarı alanı ================= */
+/* Aciliyet renkleri: P1 kırmızı, P2 turuncu, P3 sarı, P4 gri. Marka rengi (mor) yalnız düğme ve seçimde kalır. */
+.brand-title .ai{color:var(--brand2)}
+.brand-desc{font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
+.topbar{padding:9px 24px}
+.disclaimer{margin:8px 24px 0;padding:0 2px;background:none;border:0;color:var(--muted);font-size:12px;align-items:center}
+.disclaimer svg{width:15px;height:15px;margin:0}
+.layout{padding-top:8px;grid-template-columns:minmax(0,1fr) 370px}
+.area-tabs{margin-bottom:8px}
+.area-tab{padding:6px 13px}
+.kpis{gap:8px;margin-bottom:6px}
+.kpi{padding:7px 12px}
+.kpi-label{font-size:11.5px}
+.kpi-value{font-size:20px;margin-top:0;line-height:1.25}
+.kpi.p1{background:var(--p1-soft);border-color:var(--p1-line);cursor:pointer}
+.kpi.p1:hover{border-color:#F87171}
+.kpi-next{margin-top:2px;font-size:13px;gap:6px;white-space:nowrap;overflow:hidden}
+.legend{margin:2px 2px 6px;font-size:11.5px;gap:4px 8px}
+.legend-note{cursor:help}
+.queue th{padding:7px 10px}
+.queue td{padding:5px 10px}
+.queue tbody tr.p1row{background:linear-gradient(90deg,var(--p1-soft) 0,#fff 50%)}
+.queue tbody tr.p1row.sel,.queue tbody tr.sel{background:#F5F3FF}
+.c-lv{white-space:nowrap}
+.bump{margin-left:4px;font-weight:800;color:var(--warn);cursor:help}
+.pline{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pline .flag{padding:1px 6px}
+.c-cc{max-width:300px}
+.chips{flex-wrap:nowrap;overflow:hidden;max-width:300px}
+.chip{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.more-chip{flex:none;cursor:help}
+.pmeta.why{color:var(--p1);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.scorebar .fill{background:linear-gradient(90deg,#CBD5E1,#475569)}
+.wait:not(.over) .wfill{background:#16A34A}
+.wait .wtrack{margin-top:3px}
+.d-level.P1{background:var(--p1-soft);border-color:var(--p1-line)}
+.reasons .up .arrow{background:#FEE2E2;color:var(--p1)}
+.vital.abn{background:var(--p1-soft)}
+.pictos i.on{background:var(--p2)}
+.preview.hidden-risk{border-color:var(--p1-line);background:var(--p1-soft)}
+.d-head{padding:12px 16px 10px}
+.d-section{padding:11px 16px}
+.d-actions{padding:10px 16px}
+.d-actions .btn{white-space:nowrap;padding:8px 8px}
+.tile .freq{font-size:11.5px}
+
+/* Uyarılar düğmesi ve alanı */
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--p1);color:#fff;font-size:12px}
+#alertsBtn.has{border-color:var(--p1-line)}
+#alertsBtn.pulse{animation:pulse 1.2s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}100%{box-shadow:0 0 0 12px rgba(185,28,28,0)}}
+.drawer.narrow{width:min(480px,100%)}
+.acard{border:1px solid var(--p1-line);border-left:4px solid var(--p1);border-radius:10px;padding:12px 14px;margin:12px 0;background:#fff}
+.acard.focus{box-shadow:0 0 0 3px #FECACA}
+.acard-head{display:flex;gap:10px;align-items:center}
+.acard-head>div:nth-child(2){flex:1;min-width:0}
+.acard-wait{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acard-wait small{color:var(--muted);font-weight:500}
+.acard-wait.over{color:var(--warn)}
+.acard-risk{margin:8px 0;font-size:13px;color:var(--ink2)}
+.acard .reasons{margin-bottom:10px}
+.acard-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line2);padding-top:10px}
+.acard-actions select{border:1px solid var(--line);border-radius:8px;padding:6px 6px;font-size:12.5px;flex:1;min-width:150px;width:auto}
+.alerts-h{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:20px 0 6px}
+.alerts-done{margin:0;padding-left:18px;font-size:13px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12.5px}
+@media (max-width:1180px){.layout{grid-template-columns:1fr}}
+.c-cc,.chips{max-width:230px}
+.c-score{width:104px}
+.scorebar .track{min-width:36px}
+.c-wait{width:112px}
+.pmeta.why{color:var(--ink2);max-width:230px}
+.p1row .pmeta.why{color:var(--p1)}
+.queue th,.queue td{padding-left:8px;padding-right:8px}
+.chips .chip:first-child{flex:none;max-width:150px}
+.acard-head .pmeta{overflow:hidden;text-overflow:ellipsis}
+/* Kırmızı alan: sırasız liste */
+.red-note{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--p1-soft);border:1px solid var(--p1-line);color:#7F1D1D;font-size:13px;line-height:1.45}
+.area-tab[data-area="kirmizi"].active{border-color:var(--p1);box-shadow:inset 0 0 0 1px var(--p1)}
+/* Sıkıştırma yalnız kuyruk tablosunda; ayrıntı panelinde şikâyetler tam görünür */
+.detail .chips{flex-wrap:wrap;max-width:none;overflow:visible}
+.detail .chips .chip,.detail .chips .chip:first-child{flex:none;max-width:none;white-space:normal}

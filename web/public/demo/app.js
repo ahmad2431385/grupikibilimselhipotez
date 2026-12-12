@@ -11,7 +11,7 @@ const fmtNum = (x, d = 3) => (x == null ? "–" : Number(x).toLocaleString("tr-T
 
 const state = {
   meta: null, area: "sari", rows: [], selected: null, serverOffset: 0, search: "",
-  seen: new Set(), firstLoad: true, cc: [], ccFlat: [], alertQueue: [], liveTimer: null,
+  seen: new Set(), firstLoad: true, cc: [], ccFlat: [], alerts: [], alertsDone: [], liveTimer: null,
 };
 
 // Web sitesi modunda (Firebase) sayfa, kimlik belirtecini veren bir söz (promise) tanımlar: window.TRIAGE_AUTH_READY
@@ -49,6 +49,8 @@ function fmtWait(min) {
   return h ? `${h} sa ${String(mm).padStart(2, "0")} dk` : `${mm} dk`;
 }
 
+function redSince(r) { return (r.kirmizi_dk ?? 0) + (Date.now() / 1000 + state.serverOffset - state.loadedAt) / 60; }
+
 function liveWait(r) {
   const now = Date.now() / 1000 + state.serverOffset;
   return r.bekleme_dk + (now - state.loadedAt) / 60;
@@ -57,7 +59,9 @@ function liveWait(r) {
 /* ---------------- Kuyruk ---------------- */
 async function loadQueue() {
   const t0 = Date.now() / 1000;
-  const d = await api(`/api/queue?alan=${state.area}`);
+  const area = state.area;
+  const d = await api(`/api/queue?alan=${area}`);
+  if (area !== state.area) return; // bu sırada sekme değişti; yeni sekmenin yanıtı gelecek
   state.serverOffset = d.sunucu_zamani - t0;
   state.loadedAt = t0 + state.serverOffset;
   state.rows = d.hastalar;
@@ -65,9 +69,22 @@ async function loadQueue() {
   const fresh = state.rows.filter((r) => !state.seen.has(r.id));
   fresh.forEach((r) => state.seen.add(r.id));
   const wasFirst = state.firstLoad;
-  if (!wasFirst) {
-    fresh.filter((r) => r.skor.gizli_risk && !r.geri_bildirim).forEach((r) => state.alertQueue.push(r));
-    showNextAlert();
+  // Uyarılar her zaman sarı alandan hesaplanır; başka sekmedeyken sarı kuyruk ayrıca okunur.
+  let sari = state.rows;
+  if (area !== "sari") {
+    try { sari = (await api("/api/queue?alan=sari")).hastalar; } catch { sari = null; } // liste yine de çizilsin
+    if (area !== state.area) return;
+  }
+  if (sari) {
+  const risky = sari.filter((r) => r.skor.gizli_risk);
+  state.alerts = risky.filter((r) => !r.geri_bildirim);
+  state.alertsDone = risky.filter((r) => r.geri_bildirim?.eylem === "gec");
+  renderAlerts();
+  }
+  if (!wasFirst && state.area === "sari") {
+    // Yeni gizli risk: akışı kesen pencere yerine kısa bildirim; ayrıntı "Uyarılar" alanında.
+    const hot = fresh.filter((r) => r.skor.gizli_risk && !r.geri_bildirim);
+    if (hot.length) { toast(`Yeni gizli risk uyarısı: ${hot.map((r) => r.ad).join(", ")}`); pulseAlerts(); }
   }
   state.firstLoad = false;
   renderQueue(new Set(wasFirst ? [] : fresh.map((r) => r.id)));
@@ -78,27 +95,52 @@ async function loadQueue() {
   }
 }
 
+const HEAD_QUEUE = `<tr><th class="c-rank">Sıra</th><th>Düzey</th><th>Hasta</th><th>Şikâyet</th>
+  <th class="c-score">Öncelik puanı</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th class="c-wait">Bekleme / hedef</th></tr>`;
+const HEAD_RED = `<tr><th>Hasta</th><th>Şikâyet</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th>Kırmızıya nasıl geldi</th><th>Kırmızı alanda</th></tr>`;
+
 function renderQueue(fresh = new Set()) {
   const q = state.search.trim().toLocaleLowerCase("tr");
   const rows = state.rows.filter((r) => !q || [r.ad, r.id, ...r.complaints.map(ccName)].join(" ").toLocaleLowerCase("tr").includes(q));
+  const red = state.area === "kirmizi";
   $("#emptyState").hidden = rows.length > 0;
+  $("#emptyState").textContent = red ? "Kırmızı alana alınmış hasta yok. Sarı alandaki bir hastada “Alanı yükselt”e basınca burada görünür." : "Bu alanda bekleyen hasta yok.";
+  $("#redNote").hidden = !red;
+  $(".kpis").hidden = red; $(".legend").hidden = red;
+  $("#queueHead").innerHTML = red ? HEAD_RED : HEAD_QUEUE;
+  if (red) {
+    $("#queueBody").innerHTML = rows.map((r) => {
+      const s = r.skor;
+      const extra = r.complaints.length > 2 ? `<span class="chip more-chip" title="${esc(r.complaints.slice(2).map(ccName).join(", "))}">+${r.complaints.length - 2}</span>` : "";
+      return `<tr data-id="${esc(r.id)}" class="${r.id === state.selected ? "sel" : ""} ${fresh.has(r.id) ? "new" : ""}">
+        <td class="c-pt"><div class="pline"><i class="dot red"></i><span class="pname" title="${esc(r.id)}">${esc(r.ad)}</span></div><div class="pmeta">${r.age ?? "?"} yaş · ${r.sex === "E" ? "E" : "K"} · ${r.arrival === "ambulans" ? "Ambulans" : "Ayakta"}</div></td>
+        <td class="c-cc"><div class="chips">${r.complaints.slice(0, 2).map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("")}${extra}</div></td>
+        <td class="num risk">${s.kapsam_disi ? "–" : "%" + pctR(s.p_kritik, 1)}</td>
+        <td class="num risk">${s.kapsam_disi ? "–" : "%" + pctR(s.p_yatis)}</td>
+        <td>${r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı"}</td>
+        <td class="wait">${fmtWait(redSince(r))}<small> önce</small></td>
+      </tr>`;
+    }).join("");
+    return;
+  }
   $("#queueBody").innerHTML = rows.map((r) => {
     const s = r.skor, wait = liveWait(r), over = wait > r.hedef_dk;
     const frac = Math.min(1, wait / r.hedef_dk);
     const top = (s.gerekceler.find((g) => g.yon === "artiriyor") || {});
     const flags = [
-      s.gizli_risk ? `<span class="flag hidden" title="ESI 2 hastası kadar riskli görünüyor">Gizli risk</span>` : "",
+      s.gizli_risk ? `<span class="flag hidden" title="Sarı alanda bekliyor ama kırmızı alana yakın risk taşıyor">Gizli risk</span>` : "",
       s.eksik_uyarilari.length ? `<span class="flag miss" title="${esc(s.eksik_uyarilari.join(" "))}">Eksik veri</span>` : "",
       r.geri_bildirim?.eylem === "gec" ? `<span class="flag ack" title="${esc(r.geri_bildirim.gerekce)}">Gerekçeli geçildi</span>` : "",
     ].join("");
     const lv = r.etkin_duzey;
-    const bumped = lv !== s.duzey ? `<div class="pmeta" title="Bekleme hedefi aşıldığı için yükseltildi">${s.duzey} → ${lv}</div>` : "";
+    const bumped = lv !== s.duzey ? `<span class="bump" title="Bekleme hedefi aşıldığı için ${s.duzey} düzeyinden yükseltildi">↑</span>` : "";
+    const extra = r.complaints.length > 2 ? `<span class="chip more-chip" title="${esc(r.complaints.slice(2).map(ccName).join(", "))}">+${r.complaints.length - 2}</span>` : "";
     return `<tr data-id="${esc(r.id)}" class="${r.id === state.selected ? "sel" : ""} ${s.gizli_risk ? "p1row" : ""} ${fresh.has(r.id) ? "new" : ""}">
       <td class="c-rank"><span class="rank">${r.sira}</span></td>
-      <td><span class="lv ${lv}">${lv}</span>${bumped}</td>
-      <td><div class="pname" title="${esc(r.id)}">${esc(r.ad)}</div><div class="pmeta">${r.age ?? "?"} · ${r.sex === "E" ? "E" : "K"} · ${r.arrival === "ambulans" ? "Ambulans" : "Ayakta"}</div>${flags ? `<div class="flags">${flags}</div>` : ""}</td>
-      <td><div class="chips">${r.complaints.slice(0, 3).map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("")}</div>
-          ${top.etiket ? `<div class="pmeta">▲ ${esc(top.etiket === "Şikâyet" ? top.deger : `${top.etiket}: ${top.deger}`)}</div>` : ""}</td>
+      <td class="c-lv"><span class="lv ${lv}">${lv}</span>${bumped}</td>
+      <td class="c-pt"><div class="pline"><span class="pname" title="${esc(r.id)}">${esc(r.ad)}</span>${flags}</div><div class="pmeta">${r.age ?? "?"} yaş · ${r.sex === "E" ? "E" : "K"} · ${r.arrival === "ambulans" ? "Ambulans" : "Ayakta"}</div></td>
+      <td class="c-cc"><div class="chips">${r.complaints.slice(0, 2).map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("")}${extra}</div>
+          ${top.etiket ? `<div class="pmeta why">▲ ${esc(top.etiket === "Şikâyet" ? top.deger : `${top.etiket}: ${top.deger}`)}</div>` : ""}</td>
       <td class="c-score"><div class="scorebar"><div class="track"><div class="fill" style="width:${s.oncelik_puani}%"></div></div><b>${Math.round(s.oncelik_puani)}</b></div></td>
       <td class="num risk">%${pctR(s.p_kritik, 1)}</td>
       <td class="num risk">%${pctR(s.p_yatis)}</td>
@@ -108,6 +150,7 @@ function renderQueue(fresh = new Set()) {
 }
 
 function renderKpis() {
+  if (state.area === "kirmizi") return;
   const rows = state.rows;
   $("#kpiWaiting").textContent = rows.length;
   $("#kpiP1").textContent = rows.filter((r) => r.skor.gizli_risk).length;
@@ -156,7 +199,7 @@ function vital(k, v, unit, abn) {
 }
 
 function renderDetail(r) {
-  const s = r.skor, L = state.meta.duzeyler[r.etkin_duzey];
+  const s = r.skor, L = state.meta.duzeyler[r.etkin_duzey], red = r.alan === "kirmizi";
   const ref = state.meta.model?.urun?.referans_oranlar_kalibrasyon || {};
   const k100 = Math.round(s.p_kritik * 100), y10 = Math.round(s.p_yatis * 10);
   const up = s.gerekceler.filter((g) => g.yon === "artiriyor");
@@ -168,10 +211,10 @@ function renderDetail(r) {
     .filter(([k]) => r[k]).map(([, v]) => v);
   $("#detail").innerHTML = `
     <div class="d-head">
-      <div class="d-title"><div><h2>${esc(r.ad)}</h2><div class="d-sub">${r.age ?? "?"} yaş · ${r.sex === "E" ? "Erkek" : "Kadın"} · ${r.arrival === "ambulans" ? "Ambulansla geldi" : "Ayakta geldi"} · ${esc(r.id)}</div></div><span class="rank">#${r.sira}</span></div>
-      <div class="d-level ${r.etkin_duzey}"><span class="lv ${r.etkin_duzey}">${r.etkin_duzey}</span>
-        <div><div class="t">${esc(L.ad)} · hedef ${L.hedef_dk} dk içinde</div><div class="s">${esc(L.aciklama)}${r.etkin_duzey !== s.duzey ? ` · Bekleme hedefi aşıldığı için ${s.duzey}'den yükseltildi` : ""}</div></div></div>
-      <div class="d-sub" style="margin-top:8px">${fmtWait(wait)} bekliyor · öncelik puanı <b>${Math.round(s.oncelik_puani)}</b>/100 · sarı alandaki hastaların yaklaşık %${Math.min(99, Math.round(s.oncelik_puani))}'inden daha öncelikli</div>
+      <div class="d-title"><div><h2>${esc(r.ad)}</h2><div class="d-sub">${r.age ?? "?"} yaş · ${r.sex === "E" ? "Erkek" : "Kadın"} · ${r.arrival === "ambulans" ? "Ambulansla geldi" : "Ayakta geldi"} · ${esc(r.id)}</div></div>${red ? "" : `<span class="rank">#${r.sira}</span>`}</div>
+      ${red ? `<div class="d-level P1"><i class="dot red"></i><div><div class="t">Kırmızı alanda · ${fmtWait(redSince(r))} önce alındı</div><div class="s">${r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı"} · bu hasta sıra beklemez</div></div></div>` : `<div class="d-level ${r.etkin_duzey}"><span class="lv ${r.etkin_duzey}">${r.etkin_duzey}</span>
+        <div><div class="t">${esc(L.ad)} · hedef ${L.hedef_dk} dk içinde</div><div class="s">${esc(L.aciklama)}${r.etkin_duzey !== s.duzey ? ` · Bekleme hedefi aşıldığı için ${s.duzey}'den yükseltildi` : ""}</div></div></div>`}
+      <div class="d-sub" style="margin-top:8px" ${red ? "hidden" : ""}>${fmtWait(wait)} bekliyor · öncelik puanı <b>${Math.round(s.oncelik_puani)}</b>/100 · sarı alandaki hastaların yaklaşık %${Math.min(99, Math.round(s.oncelik_puani))}'inden daha öncelikli</div>
     </div>
     ${s.kapsam_disi ? `<div class="d-section"><ul class="warnlist"><li>${esc(s.kapsam_disi)}</li></ul></div>` : ""}
     <div class="d-section">
@@ -179,10 +222,10 @@ function renderDetail(r) {
       <div class="tiles">
         <div class="tile"><div class="lbl">Kritik sonuç riski</div><div class="big">%${pctR(s.p_kritik, 1)}</div>
           <div class="freq">Benzer 100 hastadan yaklaşık <b>${k100 < 1 ? "1'den az" : k100}</b> hastada yoğun bakım (12 sa), vazopresör, entübasyon, resüsitasyon gerekti ya da hasta 24 saat içinde öldü.</div>
-          <div class="cmp">Sarı alan ortalaması %${pct(ref.kritik_ESI3_ort || 0, 1)} · ESI 2 ortalaması %${pct(ref.kritik_ESI2_ort || 0, 1)}</div></div>
+          <div class="cmp">Sarı alan ortalaması %${pct(ref.kritik_ESI3_ort || 0, 1)} · bir üst triaj seviyesi %${pct(ref.kritik_ESI2_ort || 0, 1)}</div></div>
         <div class="tile"><div class="lbl">Yatış olasılığı</div><div class="big">%${pctR(s.p_yatis)}</div>
           <div class="freq">Benzer 10 hastadan <b>${y10}</b>'${y10 === 1 ? "i" : "u"} yatırıldı veya sevk edildi.</div>${pictos(y10)}
-          <div class="cmp">Sarı alan ort. %${pct(ref.yatis_ESI3_ort || 0)} · ESI 2 ort. %${pct(ref.yatis_ESI2_ort || 0)}</div></div>
+          <div class="cmp">Sarı alan ort. %${pct(ref.yatis_ESI3_ort || 0)} · bir üst triaj seviyesi %${pct(ref.yatis_ESI2_ort || 0)}</div></div>
       </div>
     </div>
     <div class="d-section">
@@ -215,7 +258,7 @@ function renderDetail(r) {
         <span>Kullandığı ilaçlar</span><span>${r.med_count == null ? "bilinmiyor" : `${r.med_count} ilaç${meds.length ? " · " + meds.join(", ") : ""}`}</span>
       </div>
     </div>
-    <div class="d-actions">
+    <div class="d-actions" ${red ? "hidden" : ""}>
       <button class="btn primary" data-act="muayeneye_al">Muayeneye al</button>
       <button class="btn ghost" data-act="alan_yukselt">Alanı yükselt</button>
       ${s.gizli_risk && !r.geri_bildirim ? `<button class="btn ghost" data-act="gec_ac">Uyarıyı geç…</button>` : ""}
@@ -223,7 +266,7 @@ function renderDetail(r) {
     <div class="note">Model ${esc(state.meta.model_surum)} · Gerekçeler SHAP katkılarından üretilir; nedensellik ifade etmez.</div>`;
   $("#toggleDown")?.addEventListener("click", (e) => { $("#downList").hidden = !$("#downList").hidden; e.target.remove(); });
   $$("#detail [data-act]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.act === "gec_ac") return openAlert(r);
+    if (b.dataset.act === "gec_ac") return openAlerts(r.id);
     doAction(r.id, b.dataset.act);
   }));
 }
@@ -237,22 +280,83 @@ async function doAction(id, eylem, gerekce) {
   } catch (e) { toast("Hata: " + e.message); }
 }
 
-/* ---------------- Gizli risk uyarısı ---------------- */
-let alertFor = null;
-function showNextAlert() {
-  if (alertFor || !state.alertQueue.length) return;
-  openAlert(state.alertQueue.shift());
+/* ---------------- Gizli risk uyarıları (ayrı alan) ---------------- */
+const GEC_GEREKCELERI = ["Kronik durum, bazal değeri bu", "Ölçüm hatalı, tekrarlanacak", "Hekim zaten değerlendirdi", "Diğer"];
+function renderAlerts() {
+  const n = state.alerts.length;
+  const badge = $("#alertsCount");
+  badge.textContent = n; badge.hidden = n === 0;
+  $("#alertsBtn").classList.toggle("has", n > 0);
+  const card = (r) => {
+    const s = r.skor, wait = liveWait(r);
+    return `<article class="acard" data-alert="${esc(r.id)}">
+      <div class="acard-head"><span class="lv P1">P1</span><div><b>${esc(r.ad)}</b><div class="pmeta">${r.age ?? "?"} yaş · ${r.sex === "E" ? "Erkek" : "Kadın"} · ${esc(r.complaints.map(ccName).slice(0, 2).join(", "))}</div></div>
+        <div class="acard-wait ${wait > r.hedef_dk ? "over" : ""}">${fmtWait(wait)}<small> / ${r.hedef_dk} dk</small></div></div>
+      <div class="acard-risk">Kritik sonuç riski <b>%${pctR(s.p_kritik, 1)}</b> · yatış olasılığı <b>%${pctR(s.p_yatis)}</b></div>
+      <ul class="reasons">${s.gerekceler.filter((g) => g.yon === "artiriyor").map((g) =>
+        `<li class="up"><span class="arrow">▲</span>${esc(g.etiket === "Şikâyet" ? "Şikâyet: " + g.deger : g.etiket)}<span class="val">${g.etiket === "Şikâyet" ? "" : esc(g.deger)}</span></li>`).join("")}</ul>
+      <div class="acard-actions">
+        <button class="btn primary small" data-a="yukselt">Alanı yükselt</button>
+        <select aria-label="Geçme gerekçesi"><option value="">Geç: gerekçe seçin…</option>${GEC_GEREKCELERI.map((g) => `<option>${esc(g)}</option>`).join("")}</select>
+        <button class="btn ghost small" data-a="gec">Geç</button>
+        <button class="btn ghost small" data-a="goster">Hastayı aç</button>
+      </div></article>`;
+  };
+  // Yenilemede kullanıcının seçtiği "geç" gerekçesi ve odak kaybolmasın.
+  const picked = Object.fromEntries($$("#alertsBody [data-alert]").map((el) => [el.dataset.alert, el.querySelector("select").value]));
+  const focused = $("#alertsBody [data-alert].focus")?.dataset.alert;
+  const done = state.alertsDone.map((r) => `<li><b>${esc(r.ad)}</b> <span class="muted">· ${esc(r.geri_bildirim.gerekce || "")}</span></li>`).join("");
+  $("#alertsBody").innerHTML =
+    (n ? state.alerts.map(card).join("") : `<div class="empty">Bekleyen uyarı yok.</div>`) +
+    (done ? `<h3 class="alerts-h">Gerekçeyle geçilenler</h3><ul class="alerts-done">${done}</ul>` : "");
+  for (const el of $$("#alertsBody [data-alert]")) {
+    if (picked[el.dataset.alert]) el.querySelector("select").value = picked[el.dataset.alert];
+    if (el.dataset.alert === focused) el.classList.add("focus");
+  }
 }
-function openAlert(r) {
-  alertFor = r;
-  const s = r.skor;
-  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama risk profili ESI 2 hastalarına benziyor: kritik sonuç riski <b>%${pctR(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pctR(s.p_yatis)}</b>.`;
-  $("#alertReasons").innerHTML = s.gerekceler.filter((g) => g.yon === "artiriyor").map((g) =>
-    `<li class="up"><span class="arrow">▲</span>${esc(g.etiket === "Şikâyet" ? "Şikâyet: " + g.deger : g.etiket)}<span class="val">${g.etiket === "Şikâyet" ? "" : esc(g.deger)}</span></li>`).join("");
-  $("#alertReason").value = "";
-  $("#alertBackdrop").hidden = false;
+function pulseAlerts() { const b = $("#alertsBtn"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
+function openAlerts(focusId) {
+  $$("#alertsBody .focus").forEach((x) => x.classList.remove("focus"));
+  renderAlerts();
+  $("#alertsDrawer").classList.add("open"); $("#alertsBackdrop").hidden = false; $("#alertsDrawer").setAttribute("aria-hidden", "false");
+  if (typeof focusId === "string") {
+    const el = $$("#alertsBody [data-alert]").find((x) => x.dataset.alert === focusId);
+    if (el) { el.classList.add("focus"); el.scrollIntoView({ block: "center" }); }
+  }
 }
-function closeAlert() { $("#alertBackdrop").hidden = true; alertFor = null; setTimeout(showNextAlert, 300); }
+function closeAlerts() { $("#alertsDrawer").classList.remove("open"); $("#alertsBackdrop").hidden = true; $("#alertsDrawer").setAttribute("aria-hidden", "true"); }
+async function onAlertClick(e) {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const cardEl = b.closest("[data-alert]"), id = cardEl.dataset.alert;
+  if (b.dataset.a === "goster") {
+    closeAlerts();
+    if (state.area !== "sari") await setArea("sari"); // uyarılar sarı alandaki hastalara aittir
+    select(id); $(`#queueBody tr[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); return;
+  }
+  if (b.dataset.a === "yukselt") return doAction(id, "alan_yukselt");
+  const g = cardEl.querySelector("select").value;
+  if (!g) { toast("Uyarıyı geçmek için bir gerekçe seçin"); return; }
+  await doAction(id, "gec", g);
+}
+
+/* ---------------- Örnek hastalar (form) ---------------- */
+const PRESETS = {
+  gogus: { cc: ["gogus_agrisi"], f: { ad: "Kemal D.", age: 67, sex: "E", arrival: "ambulans", temp_c: 36.7, heart_rate: 108, resp_rate: 22, spo2: 94, sbp: 102, dbp: 64, pain: 8,
+    prior_visits_365: 2, prior_visits_30: 0, prior_admits_365: 1, prior_critical_365: 0, days_since_last_visit: 120, med_count: 5 }, on: ["med_antiplatelet", "med_antihypertensive", "dx_koroner", "dx_hipertansiyon"] },
+  nefes: { cc: ["ates", "nefes_darligi"], f: { ad: "Hatice A.", age: 78, sex: "K", arrival: "ambulans", temp_c: 38.9, heart_rate: 118, resp_rate: 28, spo2: 89, sbp: 96, dbp: 58, pain: 3,
+    prior_visits_365: 3, prior_visits_30: 1, prior_admits_365: 2, prior_critical_365: 0, days_since_last_visit: 21, med_count: 7 }, on: ["med_diuretic", "med_antihypertensive", "dx_koah_astim", "dx_kalp_yetmezligi"] },
+  burkulma: { cc: ["ekstremite_yaralanma"], f: { ad: "Elif T.", age: 27, sex: "K", arrival: "ayakta", temp_c: 36.6, heart_rate: 78, resp_rate: 16, spo2: 99, sbp: 118, dbp: 76, pain: 6,
+    prior_visits_365: 0, prior_visits_30: 0, prior_admits_365: 0, prior_critical_365: 0, days_since_last_visit: "", med_count: 0 }, on: [] },
+};
+function applyPreset(key) {
+  const p = PRESETS[key], f = $("#triageForm");
+  if (!p) return;
+  for (const el of f.elements) if (el.type === "checkbox") el.checked = p.on.includes(el.name);
+  for (const [k, v] of Object.entries(p.f)) if (f.elements[k]) f.elements[k].value = v;
+  f.elements.alan.value = "sari";
+  state.cc = p.cc.filter((id) => state.ccFlat.some((c) => c.id === id));
+  renderCcSelected(); schedulePreview();
+}
 
 const BLOK_TR = { vitaller: "Vital bulgular", agri: "Ağrı", sikayet: "Başvuru şikâyeti", yas: "Yaş", cinsiyet_gelis_saat: "Cinsiyet, geliş şekli, saat",
   basvuru_yatis_gecmisi: "Önceki başvuru / yatış", ilac_gecmisi: "İlaç geçmişi", kronik_hastalik: "Kronik hastalıklar" };
@@ -275,7 +379,7 @@ function permBlock(m) {
     <div class="note">Her bilgi grubu hastalar arasında karıştırılınca AUROC'nin ne kadar düştüğü. Büyük düşüş, modelin o bilgiye dayandığını gösterir.</div>`;
 }
 
-/* ---------------- Yeni triage çekmecesi ---------------- */
+/* ---------------- Yeni triaj çekmecesi ---------------- */
 function openDrawer() {
   $("#drawer").classList.add("open"); $("#drawerBackdrop").hidden = false; $("#drawer").setAttribute("aria-hidden", "false");
   state.cc = []; renderCcSelected(); schedulePreview();
@@ -360,7 +464,7 @@ function renderCard() {
   $("#cardSub").textContent = `${m.surum} · ${m.veri} · eğitim ${m.n_egitim?.toLocaleString("tr-TR")} başvuru · test ${m.n_test?.toLocaleString("tr-TR")} başvuru (hasta bazlı ayrılmış, modelin hiç görmediği hastalar)`;
   const ci = (c) => (c ? `%95 GA ${fmtNum(c[0])}–${fmtNum(c[1])}` : "");
   $("#cardBody").innerHTML = `
-    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi, ya da gelişten sonraki 24 saat içinde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>.</div>
+    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi, ya da gelişten sonraki 24 saat içinde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>. <b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan 5 basamaklı triaj ölçeğidir; ESI 3 yaklaşık olarak sarı alana, ESI 2 bir üst aciliyet seviyesine karşılık gelir.</div>
     <div class="metric-grid">
       <div class="mcard"><div class="lbl">Kritik sonuç · AUROC</div><div class="big">${fmtNum(m.kritik.auroc)}</div><div class="sub">${ci(m.kritik.ci)}</div></div>
       <div class="mcard"><div class="lbl">Yatış · AUROC</div><div class="big">${fmtNum(m.yatis.auroc)}</div><div class="sub">${ci(m.yatis.ci)}</div></div>
@@ -397,6 +501,12 @@ async function openAudit() {
 }
 
 /* ---------------- Başlat ---------------- */
+function setArea(area) {
+  $$(".area-tab").forEach((x) => x.classList.toggle("active", x.dataset.area === area));
+  state.area = area; clearDetail();
+  return loadQueue();
+}
+
 async function init() {
   state.meta = await api("/api/meta");
   state.ccFlat = Object.values(state.meta.sikayetler).flat();
@@ -407,11 +517,7 @@ async function init() {
   setInterval(() => loadQueue().catch(() => {}), 10000);
 
   $("#queueBody").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) select(tr.dataset.id); });
-  $$(".area-tab").forEach((b) => b.addEventListener("click", () => {
-    if (b.disabled) return;
-    $$(".area-tab").forEach((x) => x.classList.toggle("active", x === b));
-    state.area = b.dataset.area; clearDetail(); loadQueue();
-  }));
+  $$(".area-tab").forEach((b) => b.addEventListener("click", () => { if (!b.disabled) setArea(b.dataset.area); }));
   $("#search").addEventListener("input", (e) => { state.search = e.target.value; renderQueue(); });
   $("#newBtn").addEventListener("click", openDrawer);
   $("#drawerClose").addEventListener("click", closeDrawer);
@@ -427,14 +533,14 @@ async function init() {
   $("#cardBtn").addEventListener("click", () => ($("#cardBackdrop").hidden = false));
   $("#auditBtn").addEventListener("click", openAudit);
   $$("[data-close]").forEach((b) => b.addEventListener("click", () => ($("#" + b.dataset.close).hidden = true)));
-  $$(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m && m.id !== "alertBackdrop") m.hidden = true; }));
-  $("#alertUpgrade").addEventListener("click", async () => { const r = alertFor; closeAlert(); await doAction(r.id, "alan_yukselt"); });
-  $("#alertSkip").addEventListener("click", async () => {
-    const g = $("#alertReason").value;
-    if (!g) { toast("Uyarıyı geçmek için bir gerekçe seçin"); return; }
-    const r = alertFor; closeAlert(); await doAction(r.id, "gec", g);
-  });
-  $("#resetBtn").addEventListener("click", async () => { await api("/api/demo/reset", { method: "POST" }); state.seen.clear(); state.firstLoad = true; clearDetail(); await loadQueue(); toast("Yeni sentetik kuyruk üretildi"); });
+  $$(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.hidden = true; }));
+  $("#alertsBtn").addEventListener("click", openAlerts);
+  $("#kpiP1Box").addEventListener("click", openAlerts);
+  $("#alertsClose").addEventListener("click", closeAlerts);
+  $("#alertsBackdrop").addEventListener("click", closeAlerts);
+  $("#alertsBody").addEventListener("click", onAlertClick);
+  $$("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+  $("#resetBtn").addEventListener("click", async () => { await api("/api/demo/reset", { method: "POST" }); state.seen.clear(); state.firstLoad = true; clearDetail(); $("#alertsBody").innerHTML = ""; await loadQueue(); toast("Yeni sentetik kuyruk üretildi"); });
   $("#liveToggle").addEventListener("change", (e) => {
     clearInterval(state.liveTimer);
     if (e.target.checked) {
@@ -443,7 +549,7 @@ async function init() {
       toast("Canlı akış açık: her 40 saniyede yeni hasta");
     }
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); $("#cardBackdrop").hidden = true; $("#auditBackdrop").hidden = true; } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeAlerts(); $("#cardBackdrop").hidden = true; $("#auditBackdrop").hidden = true; } });
 }
 init().catch((e) => {
   // Model sunucusu yoksa (ör. site yayında, sunucu henüz kurulmadı) anlaşılır bir mesaj göster.

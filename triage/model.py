@@ -22,7 +22,7 @@ import pandas as pd
 from .features import COMPLAINTS, FEATURE_GROUPS, FEATURE_LABELS_TR, FEATURES, make_features
 
 LEVELS = {
-    "P1": {"ad": "Hemen değerlendir", "hedef_dk": 10, "aciklama": "ESI 2 hastası kadar riskli görünüyor (gizli yüksek risk)"},
+    "P1": {"ad": "Hemen değerlendir", "hedef_dk": 10, "aciklama": "Kırmızı alana yakın risk taşıyor (gizli yüksek risk)"},
     "P2": {"ad": "Çok öncelikli", "hedef_dk": 30, "aciklama": "Sarı alandaki hastaların en riskli dörtte biri"},
     "P3": {"ad": "Öncelikli", "hedef_dk": 60, "aciklama": "Sarı alan ortalamasına yakın risk"},
     "P4": {"ad": "Standart sıra", "hedef_dk": 120, "aciklama": "Sarı alan içinde görece düşük risk"},

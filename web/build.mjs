@@ -1,7 +1,8 @@
 // Siteyi derler: Firebase Auth paketini üretir ve demo arayüzünü (app/static) public/demo altına kopyalar.
 //   cd web && npm install && npm run build
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,6 +47,20 @@ html = html.replace(
   '<div class="top-actions">',
   '<div class="top-actions">\n    <a class="btn ghost" href="/" title="Tanıtım sitesine dön">Site</a>\n    <button class="btn ghost" id="signOutBtn" hidden>Çıkış</button>',
 );
-html = html.replace("<title>Triaj Öncelik Asistanı</title>", '<title>Demo · Triaj Öncelik Asistanı</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">');
+must(html.includes("<title>triAIge · Triaj Öncelik Asistanı</title>"), "sayfa başlığı");
+html = html.replace("<title>triAIge · Triaj Öncelik Asistanı</title>", '<title>Demo · triAIge</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">');
 writeFileSync(join(demo, "index.html"), html);
+
+// Sürüm eki: tarayıcı ve CDN eski .js/.css dosyasını saklamasın diye adreslere içerik özeti eklenir (?v=...).
+// Dosya değişmedikçe ek de değişmez; derleme yinelenebilir kalır.
+const versioned = ["/assets/site.css", "/assets/site.js", "/assets/auth.js", "/assets/firebase-config.js",
+  "/assets/demo-shell.js", "/demo/app.js", "/demo/styles.css",
+  ...readdirSync(join(pub, "assets", "img")).filter((f) => f.endsWith(".webp")).map((f) => "/assets/img/" + f)];
+const ver = Object.fromEntries(versioned.map((u) => [u, createHash("sha256").update(readFileSync(join(pub, u))).digest("hex").slice(0, 10)]));
+const pages = [...readdirSync(pub).filter((f) => f.endsWith(".html")).map((f) => join(pub, f)), join(demo, "index.html")];
+for (const page of pages) {
+  let t = readFileSync(page, "utf8");
+  for (const u of versioned) t = t.replaceAll(new RegExp(`"${u.replaceAll(".", "\\.")}(\\?v=[0-9a-f]+)?"`, "g"), `"${u}?v=${ver[u]}"`);
+  writeFileSync(page, t);
+}
 console.log("Site derlendi →", pub);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triaj Öncelik Asistanı</title>
+<title>triAIge · Triaj Öncelik Asistanı</title>
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
   <div class="brand">
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#5B21B6"/><path d="M9 17h4l2-6 3 11 2-5h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
-      <div class="brand-title">Triaj Öncelik Asistanı</div>
+      <div class="brand-title">tri<span class="ai">AI</span>ge <span class="brand-desc">Triaj Öncelik Asistanı</span></div>
       <div class="brand-sub">Acil servis bekleme kuyruğu · klinik karar destek</div>
     </div>
   </div>
@@ -20,21 +20,22 @@
       <input type="checkbox" id="liveToggle"><span class="slider"></span><span>Canlı akış</span>
     </label>
     <span class="clock" id="clock">--:--</span>
+    <button class="btn ghost" id="alertsBtn" title="Gizli yüksek risk uyarıları">Uyarılar <b class="badge" id="alertsCount" hidden>0</b></button>
     <button class="btn ghost" id="auditBtn">Denetim kaydı</button>
     <button class="btn ghost" id="cardBtn">Model kartı</button>
-    <button class="btn primary" id="newBtn"><span class="plus">+</span> Yeni triage</button>
+    <button class="btn primary" id="newBtn"><span class="plus">+</span> Yeni triaj</button>
   </div>
 </header>
 
-<div class="disclaimer" role="note">
+<div class="disclaimer" role="note" title="Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.">
   <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-  <span><b>Araştırma prototipi.</b> Klinik kullanım için onaylı değildir. Ekrandaki hastaların tümü sentetiktir (uydurma); <b>gerçek hasta bilgisi girmeyin</b>. Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</span>
+  <span><b>Araştırma prototipi</b> · klinik kullanım için onaylı değildir · hastaların tümü uydurmadır, <b>gerçek hasta bilgisi girmeyin</b> · skor öneridir, karar klinisyenindir</span>
 </div>
 
 <main class="layout">
   <section class="queue-col">
     <div class="area-tabs" role="tablist">
-      <button class="area-tab" data-area="kirmizi" disabled><i class="dot red"></i>Kırmızı alan <b id="cnt-kirmizi">0</b></button>
+      <button class="area-tab" data-area="kirmizi"><i class="dot red"></i>Kırmızı alan <b id="cnt-kirmizi">0</b></button>
       <button class="area-tab active" data-area="sari"><i class="dot yellow"></i>Sarı alan <b id="cnt-sari">0</b></button>
       <button class="area-tab" data-area="yesil"><i class="dot green"></i>Yeşil alan <b id="cnt-yesil">0</b></button>
       <div class="spacer"></div>
@@ -42,9 +43,11 @@
       <button class="btn ghost small" id="resetBtn" title="Yeni sentetik kuyruk üret">Demoyu sıfırla</button>
     </div>
 
+    <div class="red-note" id="redNote" hidden><b>Kırmızı alan hastası beklemez, doğrudan müdahaleye alınır.</b> Bu yüzden burada öncelik sırası yoktur; kırmızı alana alınan hastalar en yenisi üstte olacak şekilde listelenir.</div>
+
     <div class="kpis">
       <div class="kpi"><div class="kpi-label">Bekleyen hasta</div><div class="kpi-value" id="kpiWaiting">–</div></div>
-      <div class="kpi p1"><div class="kpi-label">Hemen değerlendir</div><div class="kpi-value" id="kpiP1">–</div><div class="kpi-note">gizli yüksek risk</div></div>
+      <div class="kpi p1" id="kpiP1Box" title="Gizli yüksek risk uyarılarını aç"><div class="kpi-label">Gizli yüksek risk</div><div class="kpi-value" id="kpiP1">–</div></div>
       <div class="kpi"><div class="kpi-label">Hedef süresi aşılan</div><div class="kpi-value warn" id="kpiOver">–</div></div>
       <div class="kpi"><div class="kpi-label">Medyan bekleme</div><div class="kpi-value" id="kpiMedian">–</div></div>
       <div class="kpi next"><div class="kpi-label">Sıradaki önerilen hasta</div><div class="kpi-next" id="kpiNext">–</div></div>
@@ -55,12 +58,12 @@
       <span class="lv P2">P2</span> Çok öncelikli · 30 dk
       <span class="lv P3">P3</span> Öncelikli · 60 dk
       <span class="lv P4">P4</span> Standart sıra · 120 dk
-      <span class="legend-note">Sıralama: düzey → öncelik puanı → bekleme. Hedef süresini aşan P3/P4 hasta bir düzey yükselir.</span>
+      <span class="legend-note" title="Sıralama: düzey → öncelik puanı → bekleme. Hedef süresini aşan P3/P4 hasta bir düzey yükselir.">Sıralama nasıl yapılır? ⓘ</span>
     </div>
 
     <div class="table-wrap">
       <table class="queue" aria-label="Bekleme kuyruğu">
-        <thead><tr>
+        <thead id="queueHead"><tr>
           <th class="c-rank">Sıra</th><th>Düzey</th><th>Hasta</th><th>Şikâyet</th>
           <th class="c-score">Öncelik puanı</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th class="c-wait">Bekleme / hedef</th>
         </tr></thead>
@@ -78,14 +81,19 @@
   </aside>
 </main>
 
-<!-- Yeni triage çekmecesi -->
+<!-- Yeni triaj çekmecesi -->
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-head">
-    <div><h2>Yeni triage kaydı</h2><p class="muted">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
+    <div><h2>Yeni triaj kaydı</h2><p class="muted">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
     <button class="icon-btn" id="drawerClose" aria-label="Kapat">✕</button>
   </div>
   <form id="triageForm" class="drawer-body" autocomplete="off">
+    <div class="presets"><span class="muted">Hızlı örnek (uydurma hasta):</span>
+      <button type="button" class="btn ghost small" data-preset="gogus">Göğüs ağrısı, 67 E</button>
+      <button type="button" class="btn ghost small" data-preset="nefes">Ateş + nefes darlığı, 78 K</button>
+      <button type="button" class="btn ghost small" data-preset="burkulma">Burkulma, 27 K</button>
+    </div>
     <fieldset>
       <legend>Hasta</legend>
       <div class="grid3">
@@ -155,29 +163,15 @@
   </div>
 </aside>
 
-<!-- Gizli risk uyarısı -->
-<div class="modal-backdrop" id="alertBackdrop" hidden>
-  <div class="modal alert-modal" role="alertdialog" aria-labelledby="alertTitle">
-    <div class="alert-head">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <div><h3 id="alertTitle">Gizli yüksek risk</h3><p id="alertText"></p></div>
-    </div>
-    <ul class="reasons" id="alertReasons"></ul>
-    <div class="alert-actions">
-      <button class="btn primary" id="alertUpgrade">Alanı yükselt</button>
-      <div class="skip">
-        <select id="alertReason">
-          <option value="">Geç: gerekçe seçin…</option>
-          <option>Kronik durum, bazal değeri bu</option>
-          <option>Ölçüm hatalı, tekrarlanacak</option>
-          <option>Hekim zaten değerlendirdi</option>
-          <option>Diğer</option>
-        </select>
-        <button class="btn ghost" id="alertSkip">Geç</button>
-      </div>
-    </div>
+<!-- Gizli risk uyarıları: ayrı alan (akışı kesen pencere yok) -->
+<div class="drawer-backdrop" id="alertsBackdrop" hidden></div>
+<aside class="drawer narrow" id="alertsDrawer" aria-hidden="true" aria-labelledby="alertsTitle">
+  <div class="drawer-head">
+    <div><h2 id="alertsTitle">Gizli yüksek risk uyarıları</h2><p class="muted">Sarı alanda bekleyen ama kırmızı alana yakın risk taşıyan hastalar. Her uyarı için alanı yükseltin ya da gerekçe seçerek geçin.</p></div>
+    <button class="icon-btn" id="alertsClose" aria-label="Kapat">✕</button>
   </div>
-</div>
+  <div class="drawer-body" id="alertsBody"></div>
+</aside>
 
 <!-- Model kartı -->
 <div class="modal-backdrop" id="cardBackdrop" hidden>

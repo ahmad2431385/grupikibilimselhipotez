@@ -3,48 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triaj Öncelik Asistanı · Acil serviste bekleyen hastaları aciliyete göre sıralar</title>
+<title>triAIge · Acil serviste bekleyen hastaları aciliyete göre sıralayan triaj öncelik asistanı</title>
 <meta name="description" content="Sarı alanda bekleyen hastaların aciliyetini triaj anındaki bilgilerle hesaplayan, gerekçesini gösteren klinik karar destek prototipi.">
 <link rel="icon" href="/assets/favicon.svg">
-<link rel="stylesheet" href="/assets/site.css">
-<script src="/assets/firebase-config.js"></script>
-<script src="/assets/auth.js"></script>
+<link rel="stylesheet" href="/assets/site.css?v=c573cf08c7">
+<script src="/assets/firebase-config.js?v=ad886cfa79"></script>
+<script src="/assets/auth.js?v=fea48d113e"></script>
 </head>
 <body>
 <div id="nav"></div>
 
 <main>
 <section class="hero">
-  <div class="wrap">
-    <div>
-      <span class="eyebrow">Acil servis · klinik karar destek</span>
-      <h1>Sarı alanda bekleyen 50 hastadan hangisine önce bakılmalı?</h1>
-      <p class="lead">Triaj Öncelik Asistanı, triaj formundaki bilgilerden her hastanın <b>kritik olay riskini</b> ve <b>yatış olasılığını</b> hesaplar,
-        bekleme kuyruğunu canlı olarak sıralar ve gözden kaçabilecek yüksek riskli hastayı nedeniyle birlikte gösterir.</p>
-      <div class="cta">
-        <a class="btn primary" href="/demo/">Demoyu dene</a>
-        <a class="btn ghost" href="#nasil">Nasıl çalışır?</a>
-      </div>
-      <div class="stats">
-        <div class="stat"><b>0,899</b><span>kritik hastayı ayırt etme (AUROC). Yalnız triaj seviyesi: 0,797</span></div>
-        <div class="stat"><b>25. → 7.</b><span>50 kişilik kuyrukta kritik hastanın ortalama sırası</span></div>
-        <div class="stat"><b>%6,8</b><span>sarı alanda “gizli yüksek risk” uyarısı alan hasta oranı</span></div>
-      </div>
+  <div class="wrap hero-top">
+    <span class="eyebrow">Acil servis · klinik karar destek</span>
+    <h1>Sarı alanda bekleyen 50 hastadan <span class="grad">hangisine önce bakılmalı?</span></h1>
+    <p class="lead">triAIge, triaj formundaki bilgilerden her hastanın <b>kritik olay riskini</b> ve <b>yatış olasılığını</b> hesaplar,
+      bekleme kuyruğunu canlı olarak sıralar ve gözden kaçabilecek yüksek riskli hastayı nedeniyle birlikte gösterir.</p>
+    <div class="cta">
+      <a class="btn primary lg" href="/demo/">Demoyu dene</a>
+      <a class="btn ghost lg" href="#nasil">Nasıl çalışır?</a>
     </div>
-    <figure class="shot"><img src="/assets/img/kuyruk.webp" width="1600" height="1000" alt="Bekleme kuyruğu ekranı: hastalar öncelik düzeyine göre sıralı, seçili hastanın risk ve gerekçeleri sağda"></figure>
+    <p class="cta-note">Ücretsiz · yalnızca uydurma hastalarla çalışır · son karar her zaman klinisyenindir</p>
+  </div>
+  <div class="wrap">
+    <figure class="browser">
+      <div class="browser-bar"><i></i><i></i><i></i><span>triAIge · sarı alan öncelik kuyruğu</span></div>
+      <img src="/assets/img/kuyruk.webp?v=a74ff3976b" width="2880" height="1800" alt="Bekleme kuyruğu ekranı: hastalar öncelik düzeyine göre sıralı, seçili hastanın risk ve gerekçeleri sağda">
+    </figure>
+    <div class="stats">
+      <div class="stat"><b>0,899</b><span>kritik hastayı ayırt etme başarısı (AUROC, 1 = kusursuz). Yalnız triaj seviyesiyle: 0,797</span></div>
+      <div class="stat"><b>25. → 7.</b><span>50 kişilik kuyrukta kritik hastanın ortanca sırası: geliş sırasıyla 25., triAIge ile 7.</span></div>
+      <div class="stat"><b>%6,8</b><span>sarı alanda “gizli yüksek risk” uyarısı alan hasta oranı</span></div>
+      <div class="stat"><b>102.248</b><span>modelin hiç görmediği, sınamada kullanılan acil başvurusu</span></div>
+    </div>
   </div>
 </section>
 
 <section class="alt">
   <div class="wrap">
     <div class="section-head">
-      <h2>Sorun: aynı renkte, çok farklı riskler</h2>
+      <span class="kicker">Sorun</span>
+      <h2>Aynı renkte, çok farklı riskler</h2>
       <p>Türkiye'de acil servisler hastaları kırmızı, sarı ve yeşil alanlara ayırır. Sarı alan en kalabalık bölümdür ve içindeki hastaların riski birbirinden çok farklıdır.</p>
     </div>
     <div class="grid3">
-      <div class="card"><div class="icon">1</div><h3>Kalabalık bekleme salonu</h3><p>Sarı alanda aynı anda onlarca hasta bekleyebilir. Muayene sırası çoğu zaman geliş sırasıdır.</p></div>
-      <div class="card"><div class="icon">2</div><h3>Gizli yüksek risk</h3><p>Sarı alandaki hastaların küçük bir kısmı, kırmızı alana yakın risk taşır ama ilk bakışta fark edilmez.</p></div>
-      <div class="card"><div class="icon">3</div><h3>Zaman kritik</h3><p>Yoğun bakım ve acil ilaç gerektiren durumların çoğu gelişten sonraki ilk birkaç saatte ortaya çıkar.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.5 4.5 4.3"/></svg></div><h3>Kalabalık bekleme salonu</h3><p>Sarı alanda aynı anda onlarca hasta bekleyebilir. Muayene sırası çoğu zaman geliş sırasıdır.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3v.2"/></svg></div><h3>Gizli yüksek risk</h3><p>Sarı alandaki hastaların küçük bir kısmı, kırmızı alana yakın risk taşır ama ilk bakışta fark edilmez.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="8"/><path d="M12 8v4.5l3 2M9.5 2.5h5"/></svg></div><h3>Zaman kritik</h3><p>Yoğun bakım ve acil ilaç gerektiren durumların çoğu gelişten sonraki ilk birkaç saatte ortaya çıkar.</p></div>
     </div>
   </div>
 </section>
@@ -52,29 +58,62 @@
 <section id="nasil">
   <div class="wrap">
     <div class="section-head">
-      <h2>Nasıl çalışır?</h2>
-      <p>Hemşirenin zaten doldurduğu triaj formu yeterlidir. Ek muayene, laboratuvar ya da cihaz gerekmez.</p>
+      <span class="kicker">Nasıl çalışır?</span>
+      <h2>Hemşirenin zaten doldurduğu form yeterli</h2>
+      <p>Ek muayene, laboratuvar ya da cihaz gerekmez. Dört adımda, saniyeler içinde.</p>
     </div>
-    <div class="grid4">
-      <div class="card"><div class="step-n">ADIM 1</div><h3>Triaj kaydı</h3><p>Şikâyet listeden seçilir, vital bulgular girilir. Yaş, geçmiş başvurular, kronik hastalıklar ve ilaçlar hastane bilgi sisteminden gelir.</p></div>
-      <div class="card"><div class="step-n">ADIM 2</div><h3>İki risk hesabı</h3><p>Model 12 saat içinde kritik olay riskini ve yatış olasılığını hesaplar. Hesap, siz yazarken anında güncellenir.</p></div>
-      <div class="card"><div class="step-n">ADIM 3</div><h3>Öncelik düzeyi</h3><p>Her hasta dört düzeyden birine yerleşir ve hedef muayene süresi alır.</p>
+    <div class="grid4 steps">
+      <div class="card"><div class="step-n">1</div><h3>Triaj kaydı</h3><p>Şikâyet listeden seçilir, vital bulgular girilir. Yaş, geçmiş başvurular, kronik hastalıklar ve ilaçlar hastane bilgi sisteminden gelir.</p></div>
+      <div class="card"><div class="step-n">2</div><h3>İki risk hesabı</h3><p>Model 12 saat içinde kritik olay riskini ve yatış olasılığını hesaplar. Hesap, siz yazarken anında güncellenir.</p></div>
+      <div class="card"><div class="step-n">3</div><h3>Öncelik düzeyi</h3><p>Her hasta dört düzeyden birine yerleşir ve hedef muayene süresi alır.</p>
         <div class="levels"><span class="lv lv1">P1 · 10 dk</span><span class="lv lv2">P2 · 30 dk</span><span class="lv lv3">P3 · 60 dk</span><span class="lv lv4">P4 · 120 dk</span></div></div>
-      <div class="card"><div class="step-n">ADIM 4</div><h3>Gerekçe ve karar</h3><p>Riski artıran ve azaltan en önemli nedenler sade dille gösterilir. Son kararı her zaman klinisyen verir.</p></div>
+      <div class="card"><div class="step-n">4</div><h3>Gerekçe ve karar</h3><p>Riski artıran ve azaltan en önemli nedenler sade dille gösterilir. Son kararı her zaman klinisyen verir.</p></div>
     </div>
   </div>
 </section>
 
-<section class="alt">
+<section class="alt" id="ekranlar">
   <div class="wrap">
     <div class="section-head">
-      <h2>Ekranlar</h2>
-      <p>Kuyruk, triaj formu ve uyarı tek ekranda. Bekleme süresini aşan hastanın önceliği kendiliğinden yükselir; hiçbir hasta süresiz bekletilmez.</p>
+      <span class="kicker">Ekranlar</span>
+      <h2>Tek ekranda kuyruk, gerekçe ve uyarı</h2>
+      <p>Bekleme süresini aşan hastanın önceliği kendiliğinden yükselir; hiçbir hasta süresiz bekletilmez.</p>
     </div>
-    <div class="grid3">
-      <figure><div class="shot"><img src="/assets/img/triage_formu.webp" loading="lazy" alt="Yeni triaj formu ve canlı risk önizlemesi"></div><figcaption>Triaj formu: skor yazarken hesaplanır.</figcaption></figure>
-      <figure><div class="shot"><img src="/assets/img/gizli_risk_uyarisi.webp" loading="lazy" alt="Gizli yüksek risk uyarısı penceresi"></div><figcaption>Gizli yüksek risk uyarısı: alanı yükselt ya da gerekçeyle geç.</figcaption></figure>
-      <figure><div class="shot"><img src="/assets/img/model_karti.webp" loading="lazy" alt="Model kartı: performans ve karşılaştırmalar"></div><figcaption>Model kartı: modelin ne kadar iyi çalıştığı, açıkça.</figcaption></figure>
+
+    <div class="feature">
+      <div class="feature-text">
+        <h3>Her hastanın “neden”i görünür</h3>
+        <p>Seçilen hastanın kritik olay riski ve yatış olasılığı, “benzer 100 hastadan kaçında” diliyle anlatılır. Riski artıran ve azaltan nedenler tek tek listelenir.</p>
+        <ul class="ticks"><li>Sarı alan ortalamasıyla karşılaştırma</li><li>Olağan dışı vital bulgular işaretli</li><li>Eksik veri varsa açıkça belirtilir</li></ul>
+      </div>
+      <figure class="shot tall"><img src="/assets/img/hasta_detayi.webp?v=f49ff7c13a" width="740" height="2318" loading="lazy" alt="Hasta ayrıntı paneli: risk kutuları, önceliği belirleyen nedenler ve vital bulgular"></figure>
+    </div>
+
+    <div class="feature rev">
+      <div class="feature-text">
+        <h3>Gizli yüksek risk uyarıları ayrı bir alanda</h3>
+        <p>Sarı alanda bekleyen ama kırmızı alana yakın risk taşıyan hastalar tek listede toplanır. İşinizi bölen açılır pencere yoktur; uyarılara hazır olduğunuzda bakarsınız.</p>
+        <ul class="ticks"><li>Tek dokunuşla alanı yükseltin</li><li>Ya da gerekçe seçerek geçin</li><li>Her karar denetim kaydına yazılır</li></ul>
+      </div>
+      <figure class="shot tall"><img src="/assets/img/uyarilar.webp?v=64a8595dfe" width="960" height="1600" loading="lazy" alt="Gizli yüksek risk uyarıları alanı: her hasta için risk, nedenler ve eylem düğmeleri"></figure>
+    </div>
+
+    <div class="feature">
+      <div class="feature-text">
+        <h3>Skor, siz yazarken hesaplanır</h3>
+        <p>Triaj formu doldurulurken öncelik düzeyi, kritik risk ve yatış olasılığı anında güncellenir. Skor hesaplanamasa bile kayıt yapılır; sistem işi durdurmaz.</p>
+        <ul class="ticks"><li>150 maddelik Türkçe şikâyet listesi</li><li>Geçmiş ve ilaçlar hastane sisteminden gelir</li></ul>
+      </div>
+      <figure class="shot tall"><img src="/assets/img/triaj_formu.webp?v=4e20c2a757" width="1440" height="1720" loading="lazy" alt="Yeni triaj formu ve canlı risk önizlemesi"></figure>
+    </div>
+
+    <div class="feature rev">
+      <div class="feature-text">
+        <h3>Model kartı: ne kadar iyi çalıştığı, açıkça</h3>
+        <p>Başarı ölçütleri, karşılaştırmalar ve sınırlamalar ürünün içinde, herkesin görebileceği yerde durur.</p>
+        <ul class="ticks"><li>Sonraki yıllarda ayrıca sınandı</li><li>Sınırlamalar gizlenmez</li></ul>
+      </div>
+      <figure class="shot tall"><img src="/assets/img/model_karti.webp?v=046da86c09" width="1960" height="1548" loading="lazy" alt="Model kartı: performans ve karşılaştırmalar"></figure>
     </div>
   </div>
 </section>
@@ -82,15 +121,16 @@
 <section id="sonuclar">
   <div class="wrap">
     <div class="section-head">
-      <h2>Sonuçlar</h2>
+      <span class="kicker">Sonuçlar</span>
+      <h2>413 bin başvuruyla geliştirildi, 102 bin başvuruda sınandı</h2>
       <p>Model, ABD'de büyük bir acil servisin 2011–2019 yıllarına ait 413.222 başvurusuyla geliştirildi ve modelin hiç görmediği 102.248 başvuruda sınandı.</p>
     </div>
     <div class="grid2">
       <table class="cmp">
         <thead><tr><th>Ölçüt (AUROC, 1 = kusursuz)</th><th class="num">Kritik olay</th><th class="num">Yatış</th></tr></thead>
         <tbody>
-          <tr class="hl"><td>Triaj Öncelik Asistanı</td><td class="num">0,899</td><td class="num">0,862</td></tr>
-          <tr><td>Yalnızca triaj seviyesi (ESI)</td><td class="num">0,797</td><td class="num">0,709</td></tr>
+          <tr class="hl"><td>triAIge</td><td class="num">0,899</td><td class="num">0,862</td></tr>
+          <tr><td>Yalnızca triaj seviyesi (ABD ölçeği ESI)</td><td class="num">0,797</td><td class="num">0,709</td></tr>
           <tr><td>Sonraki yıllarda sınama (2018+)</td><td class="num">0,893</td><td class="num">0,862</td></tr>
         </tbody>
       </table>
@@ -112,7 +152,8 @@
 <section class="alt">
   <div class="wrap">
     <div class="section-head">
-      <h2>Güvenlik ve etik ilkeler</h2>
+      <span class="kicker">İlkeler</span>
+      <h2>Güvenlik ve etik</h2>
     </div>
     <div class="grid4">
       <div class="card"><h3>Karar klinisyenindir</h3><p>Asistan öneri verir. Düşük skor, hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</p></div>
@@ -134,6 +175,6 @@
 </main>
 
 <div id="footer"></div>
-<script src="/assets/site.js"></script>
+<script src="/assets/site.js?v=517d10864f"></script>
 </body>
 </html>
