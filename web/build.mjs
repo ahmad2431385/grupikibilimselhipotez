@@ -46,6 +46,7 @@ html = html.replace(
   '<div class="top-actions">',
   '<div class="top-actions">\n    <a class="btn ghost" href="/" title="Tanıtım sitesine dön">Site</a>\n    <button class="btn ghost" id="signOutBtn" hidden>Çıkış</button>',
 );
-html = html.replace("<title>Triaj Öncelik Asistanı</title>", '<title>Demo · Triaj Öncelik Asistanı</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">');
+must(html.includes("<title>triAIge · Triaj Öncelik Asistanı</title>"), "sayfa başlığı");
+html = html.replace("<title>triAIge · Triaj Öncelik Asistanı</title>", '<title>Demo · triAIge</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="/assets/favicon.svg">');
 writeFileSync(join(demo, "index.html"), html);
 console.log("Site derlendi →", pub);

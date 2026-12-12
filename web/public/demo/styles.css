@@ -326,3 +326,6 @@ a.btn{text-decoration:none}
 /* Kırmızı alan: sırasız liste */
 .red-note{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--p1-soft);border:1px solid var(--p1-line);color:#7F1D1D;font-size:13px;line-height:1.45}
 .area-tab[data-area="kirmizi"].active{border-color:var(--p1);box-shadow:inset 0 0 0 1px var(--p1)}
+/* Sıkıştırma yalnız kuyruk tablosunda; ayrıntı panelinde şikâyetler tam görünür */
+.detail .chips{flex-wrap:wrap;max-width:none;overflow:visible}
+.detail .chips .chip,.detail .chips .chip:first-child{flex:none;max-width:none;white-space:normal}

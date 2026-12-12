@@ -172,6 +172,7 @@ def _public(rec: dict, now: float) -> dict:
     keep["skor"] = rec["skor"]
     keep.update(_effective(rec, now))
     if rec.get("kirmizi_ts"):
+        keep["kirmizi_ts"] = rec["kirmizi_ts"]
         keep["kirmizi_dk"] = round((now - rec["kirmizi_ts"]) / 60, 1)
         keep["kirmizi_kaynak"] = rec.get("kirmizi_kaynak")
     return keep
@@ -272,7 +273,7 @@ def queue(alan: str = "sari", st: Session = Depends(session)):
                          if r["alan"] == a and r["durum"] == ("kirmizi_alanda" if a == "kirmizi" else "bekliyor"))
                   for a in ("kirmizi", "sari", "yesil")}
     if alan == "kirmizi":
-        rows.sort(key=lambda r: r.get("kirmizi_dk", 0))
+        rows.sort(key=lambda r: -(r.get("kirmizi_ts") or 0))
     else:
         rows.sort(key=lambda r: (LEVEL_ORDER.index(r["etkin_duzey"]), -r["skor"]["oncelik_puani"], -r["bekleme_dk"]))
         for i, r in enumerate(rows, 1):

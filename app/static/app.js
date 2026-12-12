@@ -67,12 +67,12 @@ async function loadQueue() {
   const fresh = state.rows.filter((r) => !state.seen.has(r.id));
   fresh.forEach((r) => state.seen.add(r.id));
   const wasFirst = state.firstLoad;
-  if (state.area === "sari") {
-    const risky = state.rows.filter((r) => r.skor.gizli_risk);
-    state.alerts = risky.filter((r) => !r.geri_bildirim);
-    state.alertsDone = risky.filter((r) => r.geri_bildirim?.eylem === "gec");
-    renderAlerts();
-  }
+  // Uyarılar her zaman sarı alandan hesaplanır; başka sekmedeyken sarı kuyruk ayrıca okunur.
+  const sari = state.area === "sari" ? state.rows : (await api("/api/queue?alan=sari")).hastalar;
+  const risky = sari.filter((r) => r.skor.gizli_risk);
+  state.alerts = risky.filter((r) => !r.geri_bildirim);
+  state.alertsDone = risky.filter((r) => r.geri_bildirim?.eylem === "gec");
+  renderAlerts();
   if (!wasFirst && state.area === "sari") {
     // Yeni gizli risk: akışı kesen pencere yerine kısa bildirim; ayrıntı "Uyarılar" alanında.
     const hot = fresh.filter((r) => r.skor.gizli_risk && !r.geri_bildirim);
@@ -294,10 +294,17 @@ function renderAlerts() {
         <button class="btn ghost small" data-a="goster">Hastayı aç</button>
       </div></article>`;
   };
+  // Yenilemede kullanıcının seçtiği "geç" gerekçesi ve odak kaybolmasın.
+  const picked = Object.fromEntries($$("#alertsBody [data-alert]").map((el) => [el.dataset.alert, el.querySelector("select").value]));
+  const focused = $("#alertsBody [data-alert].focus")?.dataset.alert;
   const done = state.alertsDone.map((r) => `<li><b>${esc(r.ad)}</b> <span class="muted">· ${esc(r.geri_bildirim.gerekce || "")}</span></li>`).join("");
   $("#alertsBody").innerHTML =
     (n ? state.alerts.map(card).join("") : `<div class="empty">Bekleyen uyarı yok.</div>`) +
     (done ? `<h3 class="alerts-h">Gerekçeyle geçilenler</h3><ul class="alerts-done">${done}</ul>` : "");
+  for (const el of $$("#alertsBody [data-alert]")) {
+    if (picked[el.dataset.alert]) el.querySelector("select").value = picked[el.dataset.alert];
+    if (el.dataset.alert === focused) el.classList.add("focus");
+  }
 }
 function pulseAlerts() { const b = $("#alertsBtn"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
 function openAlerts(focusId) {
