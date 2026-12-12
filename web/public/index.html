@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triaj Öncelik Asistanı · Acil serviste bekleyen hastaları aciliyete göre sıralar</title>
+<meta name="description" content="Sarı alanda bekleyen hastaların aciliyetini triaj anındaki bilgilerle hesaplayan, gerekçesini gösteren klinik karar destek prototipi.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/firebase-config.js"></script>
+<script src="/assets/auth.js"></script>
+</head>
+<body>
+<div id="nav"></div>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Acil servis · klinik karar destek</span>
+      <h1>Sarı alanda bekleyen 50 hastadan hangisine önce bakılmalı?</h1>
+      <p class="lead">Triaj Öncelik Asistanı, triaj formundaki bilgilerden her hastanın <b>kritik olay riskini</b> ve <b>yatış olasılığını</b> hesaplar,
+        bekleme kuyruğunu canlı olarak sıralar ve gözden kaçabilecek yüksek riskli hastayı nedeniyle birlikte gösterir.</p>
+      <div class="cta">
+        <a class="btn primary" href="/demo/">Demoyu dene</a>
+        <a class="btn ghost" href="#nasil">Nasıl çalışır?</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>0,899</b><span>kritik hastayı ayırt etme (AUROC). Yalnız triaj seviyesi: 0,797</span></div>
+        <div class="stat"><b>25. → 7.</b><span>50 kişilik kuyrukta kritik hastanın ortalama sırası</span></div>
+        <div class="stat"><b>%6,8</b><span>sarı alanda “gizli yüksek risk” uyarısı alan hasta oranı</span></div>
+      </div>
+    </div>
+    <figure class="shot"><img src="/assets/img/kuyruk.webp" width="1600" height="1000" alt="Bekleme kuyruğu ekranı: hastalar öncelik düzeyine göre sıralı, seçili hastanın risk ve gerekçeleri sağda"></figure>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Sorun: aynı renkte, çok farklı riskler</h2>
+      <p>Türkiye'de acil servisler hastaları kırmızı, sarı ve yeşil alanlara ayırır. Sarı alan en kalabalık bölümdür ve içindeki hastaların riski birbirinden çok farklıdır.</p>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="icon">1</div><h3>Kalabalık bekleme salonu</h3><p>Sarı alanda aynı anda onlarca hasta bekleyebilir. Muayene sırası çoğu zaman geliş sırasıdır.</p></div>
+      <div class="card"><div class="icon">2</div><h3>Gizli yüksek risk</h3><p>Sarı alandaki hastaların küçük bir kısmı, kırmızı alana yakın risk taşır ama ilk bakışta fark edilmez.</p></div>
+      <div class="card"><div class="icon">3</div><h3>Zaman kritik</h3><p>Yoğun bakım ve acil ilaç gerektiren durumların çoğu gelişten sonraki ilk birkaç saatte ortaya çıkar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="nasil">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Nasıl çalışır?</h2>
+      <p>Hemşirenin zaten doldurduğu triaj formu yeterlidir. Ek muayene, laboratuvar ya da cihaz gerekmez.</p>
+    </div>
+    <div class="grid4">
+      <div class="card"><div class="step-n">ADIM 1</div><h3>Triaj kaydı</h3><p>Şikâyet listeden seçilir, vital bulgular girilir. Yaş, geçmiş başvurular, kronik hastalıklar ve ilaçlar hastane bilgi sisteminden gelir.</p></div>
+      <div class="card"><div class="step-n">ADIM 2</div><h3>İki risk hesabı</h3><p>Model 12 saat içinde kritik olay riskini ve yatış olasılığını hesaplar. Hesap, siz yazarken anında güncellenir.</p></div>
+      <div class="card"><div class="step-n">ADIM 3</div><h3>Öncelik düzeyi</h3><p>Her hasta dört düzeyden birine yerleşir ve hedef muayene süresi alır.</p>
+        <div class="levels"><span class="lv lv1">P1 · 10 dk</span><span class="lv lv2">P2 · 30 dk</span><span class="lv lv3">P3 · 60 dk</span><span class="lv lv4">P4 · 120 dk</span></div></div>
+      <div class="card"><div class="step-n">ADIM 4</div><h3>Gerekçe ve karar</h3><p>Riski artıran ve azaltan en önemli nedenler sade dille gösterilir. Son kararı her zaman klinisyen verir.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Ekranlar</h2>
+      <p>Kuyruk, triaj formu ve uyarı tek ekranda. Bekleme süresini aşan hastanın önceliği kendiliğinden yükselir; hiçbir hasta süresiz bekletilmez.</p>
+    </div>
+    <div class="grid3">
+      <figure><div class="shot"><img src="/assets/img/triage_formu.webp" loading="lazy" alt="Yeni triaj formu ve canlı risk önizlemesi"></div><figcaption>Triaj formu: skor yazarken hesaplanır.</figcaption></figure>
+      <figure><div class="shot"><img src="/assets/img/gizli_risk_uyarisi.webp" loading="lazy" alt="Gizli yüksek risk uyarısı penceresi"></div><figcaption>Gizli yüksek risk uyarısı: alanı yükselt ya da gerekçeyle geç.</figcaption></figure>
+      <figure><div class="shot"><img src="/assets/img/model_karti.webp" loading="lazy" alt="Model kartı: performans ve karşılaştırmalar"></div><figcaption>Model kartı: modelin ne kadar iyi çalıştığı, açıkça.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="sonuclar">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Sonuçlar</h2>
+      <p>Model, ABD'de büyük bir acil servisin 2011–2019 yıllarına ait 413.222 başvurusuyla geliştirildi ve modelin hiç görmediği 102.248 başvuruda sınandı.</p>
+    </div>
+    <div class="grid2">
+      <table class="cmp">
+        <thead><tr><th>Ölçüt (AUROC, 1 = kusursuz)</th><th class="num">Kritik olay</th><th class="num">Yatış</th></tr></thead>
+        <tbody>
+          <tr class="hl"><td>Triaj Öncelik Asistanı</td><td class="num">0,899</td><td class="num">0,862</td></tr>
+          <tr><td>Yalnızca triaj seviyesi (ESI)</td><td class="num">0,797</td><td class="num">0,709</td></tr>
+          <tr><td>Sonraki yıllarda sınama (2018+)</td><td class="num">0,893</td><td class="num">0,862</td></tr>
+        </tbody>
+      </table>
+      <table class="cmp">
+        <thead><tr><th>Sarı alanda öncelik düzeyi</th><th class="num">Hasta payı</th><th class="num">Kritik olay</th><th class="num">Yatış</th></tr></thead>
+        <tbody>
+          <tr><td><span class="lv lv1">P1</span> Gizli yüksek risk</td><td class="num">%6,8</td><td class="num">%8,0</td><td class="num">%87</td></tr>
+          <tr><td><span class="lv lv2">P2</span></td><td class="num">%17,1</td><td class="num">%4,4</td><td class="num">%64</td></tr>
+          <tr><td><span class="lv lv3">P3</span></td><td class="num">%36,6</td><td class="num">%1,1</td><td class="num">%39</td></tr>
+          <tr><td><span class="lv lv4">P4</span></td><td class="num">%39,4</td><td class="num">%0,3</td><td class="num">%16</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Kritik olay: gelişten sonraki 12 saat içinde yoğun bakım yatışı, damardan tansiyon destek ilacı, entübasyon ya da canlandırma ilacı gerekmesi veya 24 saat içinde ölüm.
+      Sonuçlar tek merkezlidir; Türkiye'de henüz doğrulanmamıştır. Ayrıntılar: <a href="/hakkinda.html">Ürün hakkında</a>.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Güvenlik ve etik ilkeler</h2>
+    </div>
+    <div class="grid4">
+      <div class="card"><h3>Karar klinisyenindir</h3><p>Asistan öneri verir. Düşük skor, hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</p></div>
+      <div class="card"><h3>Açıklanabilir</h3><p>Her skorun yanında, riski artıran ve azaltan nedenler gösterilir.</p></div>
+      <div class="card"><h3>Gerçek veri yok</h3><p>Demo yalnızca uydurma hastalarla çalışır. Kişisel sağlık verisi işlenmez.</p></div>
+      <div class="card"><h3>Adil ve denetlenebilir</h3><p>Irk ve sigorta modele girmez. Her öneri ve kullanıcı tepkisi denetim kaydına yazılır.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="band">
+      <div><h2>Demoyu kendiniz deneyin</h2><p>Ücretsiz hesap açın; 50 uydurma hastalık bir sarı alan sizi bekliyor.</p></div>
+      <a class="btn primary" href="/demo/">Demoyu başlat</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="footer"></div>
+<script src="/assets/site.js"></script>
+</body>
+</html>

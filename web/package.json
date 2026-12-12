@@ -1,0 +1,13 @@
+{
+  "name": "triaj-oncelik-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && python3 dev_server.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "firebase": "^13.5.0"
+  }
+}

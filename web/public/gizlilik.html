@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gizlilik politikası · Triaj Öncelik Asistanı</title>
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/firebase-config.js"></script>
+<script src="/assets/auth.js"></script>
+</head>
+<body>
+<div id="nav"></div>
+<main class="doc">
+<div class="wrap narrow">
+<div class="draft"><b>Taslak metin.</b> Köşeli parantez içindeki alanlar yayından önce doldurulmalı ve metin bir hukukçu tarafından gözden geçirilmelidir.</div>
+<h1>Gizlilik politikası</h1>
+<p class="note">Son güncelleme: [GG.AA.YYYY]</p>
+
+<p>Bu politika, Triaj Öncelik Asistanı web sitesinin (“Site”) hangi bilgileri neden kullandığını sade bir dille özetler.
+Yasal ayrıntılar için <a href="/kvkk.html">KVKK aydınlatma metnine</a> bakın.</p>
+
+<h2>Kısaca</h2>
+<ul>
+<li>Hesap için yalnızca e-posta adresinizi ve isteğe bağlı olarak adınızı alırız.</li>
+<li>Reklam, pazarlama veya ziyaretçi analizi aracı kullanmayız.</li>
+<li>Demo yalnızca uydurma hastalarla çalışır. <b>Gerçek hasta bilgisi girmeyin.</b> Girdiğiniz demo verileri yalnızca sunucu belleğinde tutulur ve en geç 2 saat içinde silinir; veritabanına yazılmaz.</li>
+<li>Verilerinizi satmayız ve pazarlama amacıyla paylaşmayız.</li>
+</ul>
+
+<h2>Hangi hizmetleri kullanıyoruz?</h2>
+<table>
+<tr><th>Hizmet</th><th>Ne için?</th><th>Sağlayıcı</th></tr>
+<tr><td>Firebase Authentication</td><td>Hesap oluşturma ve giriş</td><td>Google</td></tr>
+<tr><td>Firebase Hosting</td><td>Sitenin sayfalarını sunma</td><td>Google</td></tr>
+<tr><td>Google Cloud Run</td><td>Risk modelini çalıştıran sunucu ([bölge, ör. europe-west1])</td><td>Google</td></tr>
+</table>
+
+<h2>Model ve veri</h2>
+<p>Risk modeli, PhysioNet üzerinden lisanslı erişimle kullanılan, kimliksizleştirilmiş MIMIC-IV veri setleriyle geliştirildi. Bu veriler ve modelin dosyası
+Sitede yayımlanmaz; Site yalnızca toplu performans sonuçlarını gösterir.</p>
+
+<h2>Güvenlik</h2>
+<p>Bağlantılar HTTPS ile şifrelenir. Şifreler Google tarafından şifrelenmiş özet olarak saklanır; biz göremeyiz. Modelin sunucusu yalnızca geçerli oturumu olan kullanıcılara yanıt verir.</p>
+
+<h2>Çocuklar</h2>
+<p>Site sağlık profesyonelleri ve araştırmacılar içindir; 18 yaşından küçüklerin hesap açmasına yönelik değildir.</p>
+
+<h2>İletişim</h2>
+<p>[Veri sorumlusunun adı / unvanı], [adres], [e-posta]</p>
+
+</div>
+</main>
+<div id="footer"></div>
+<script src="/assets/site.js"></script>
+</body>
+</html>

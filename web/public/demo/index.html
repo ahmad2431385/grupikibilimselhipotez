@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo · Triaj Öncelik Asistanı</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/demo/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#5B21B6"/><path d="M9 17h4l2-6 3 11 2-5h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <div class="brand-title">Triaj Öncelik Asistanı</div>
+      <div class="brand-sub">Acil servis bekleme kuyruğu · klinik karar destek</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <a class="btn ghost" href="/" title="Tanıtım sitesine dön">Site</a>
+    <button class="btn ghost" id="signOutBtn" hidden>Çıkış</button>
+    <label class="switch" title="Bekleme salonuna her 40 saniyede bir sentetik hasta gelir">
+      <input type="checkbox" id="liveToggle"><span class="slider"></span><span>Canlı akış</span>
+    </label>
+    <span class="clock" id="clock">--:--</span>
+    <button class="btn ghost" id="auditBtn">Denetim kaydı</button>
+    <button class="btn ghost" id="cardBtn">Model kartı</button>
+    <button class="btn primary" id="newBtn"><span class="plus">+</span> Yeni triage</button>
+  </div>
+</header>
+
+<div class="disclaimer" role="note">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  <span><b>Araştırma prototipi.</b> Klinik kullanım için onaylı değildir. Ekrandaki hastaların tümü sentetiktir (uydurma); <b>gerçek hasta bilgisi girmeyin</b>. Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</span>
+</div>
+
+<main class="layout">
+  <section class="queue-col">
+    <div class="area-tabs" role="tablist">
+      <button class="area-tab" data-area="kirmizi" disabled><i class="dot red"></i>Kırmızı alan <b id="cnt-kirmizi">0</b></button>
+      <button class="area-tab active" data-area="sari"><i class="dot yellow"></i>Sarı alan <b id="cnt-sari">0</b></button>
+      <button class="area-tab" data-area="yesil"><i class="dot green"></i>Yeşil alan <b id="cnt-yesil">0</b></button>
+      <div class="spacer"></div>
+      <div class="search"><input id="search" placeholder="Hasta, şikâyet veya ID ara"></div>
+      <button class="btn ghost small" id="resetBtn" title="Yeni sentetik kuyruk üret">Demoyu sıfırla</button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Bekleyen hasta</div><div class="kpi-value" id="kpiWaiting">–</div></div>
+      <div class="kpi p1"><div class="kpi-label">Hemen değerlendir</div><div class="kpi-value" id="kpiP1">–</div><div class="kpi-note">gizli yüksek risk</div></div>
+      <div class="kpi"><div class="kpi-label">Hedef süresi aşılan</div><div class="kpi-value warn" id="kpiOver">–</div></div>
+      <div class="kpi"><div class="kpi-label">Medyan bekleme</div><div class="kpi-value" id="kpiMedian">–</div></div>
+      <div class="kpi next"><div class="kpi-label">Sıradaki önerilen hasta</div><div class="kpi-next" id="kpiNext">–</div></div>
+    </div>
+
+    <div class="legend">
+      <span class="lv P1">P1</span> Hemen değerlendir · 10 dk
+      <span class="lv P2">P2</span> Çok öncelikli · 30 dk
+      <span class="lv P3">P3</span> Öncelikli · 60 dk
+      <span class="lv P4">P4</span> Standart sıra · 120 dk
+      <span class="legend-note">Sıralama: düzey → öncelik puanı → bekleme. Hedef süresini aşan P3/P4 hasta bir düzey yükselir.</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="queue" aria-label="Bekleme kuyruğu">
+        <thead><tr>
+          <th class="c-rank">Sıra</th><th>Düzey</th><th>Hasta</th><th>Şikâyet</th>
+          <th class="c-score">Öncelik puanı</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th class="c-wait">Bekleme / hedef</th>
+        </tr></thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" hidden>Bu alanda bekleyen hasta yok.</div>
+    </div>
+  </section>
+
+  <aside class="detail" id="detail">
+    <div class="detail-empty">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="38" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16h16M16 24h16M16 32h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <p>Ayrıntı ve skor gerekçeleri için kuyruktan bir hasta seçin.</p>
+    </div>
+  </aside>
+</main>
+
+<!-- Yeni triage çekmecesi -->
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div><h2>Yeni triage kaydı</h2><p class="muted">Skor siz yazarken hesaplanır. Kayıt, skor hesaplanamasa da yapılır.</p></div>
+    <button class="icon-btn" id="drawerClose" aria-label="Kapat">✕</button>
+  </div>
+  <form id="triageForm" class="drawer-body" autocomplete="off">
+    <fieldset>
+      <legend>Hasta</legend>
+      <div class="grid3">
+        <label>Ad (demo, uydurma)<input name="ad" placeholder="ör. Deniz Y." maxlength="40" title="Gerçek hasta adı veya bilgisi girmeyin"></label>
+        <label>Yaş <span class="tag">HBYS</span><input name="age" type="number" min="0" max="120" value="58"></label>
+        <label>Cinsiyet<select name="sex"><option value="K">Kadın</option><option value="E">Erkek</option></select></label>
+      </div>
+      <div class="grid3">
+        <label>Geliş şekli<select name="arrival"><option value="ayakta">Ayakta / kendi imkânıyla</option><option value="ambulans">Ambulans (112)</option><option value="diger">Diğer / sevk aracı</option></select></label>
+        <label>Triaj alanı<select name="alan"><option value="sari">Sarı alan</option><option value="yesil">Yeşil alan</option><option value="kirmizi">Kırmızı alan</option></select></label>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" name="pregnant"> Gebe</label>
+          <label class="chk"><input type="checkbox" name="trauma_team"> Travma ekibine</label>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Başvuru şikâyeti</legend>
+      <div class="cc-picker">
+        <input id="ccSearch" placeholder="Şikâyet ara: göğüs, nefes, düşme, ateş…">
+        <div class="cc-results" id="ccResults" hidden></div>
+        <div class="cc-selected" id="ccSelected"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Triaj vitalleri</legend>
+      <div class="grid4">
+        <label>Ateş (°C)<input name="temp_c" type="number" step="0.1" value="36.8"></label>
+        <label>Nabız (/dk)<input name="heart_rate" type="number" value="88"></label>
+        <label>Solunum (/dk)<input name="resp_rate" type="number" value="18"></label>
+        <label>SpO₂ (%)<input name="spo2" type="number" value="97"></label>
+        <label>Sistolik KB<input name="sbp" type="number" value="130"></label>
+        <label>Diyastolik KB<input name="dbp" type="number" value="80"></label>
+        <label>Ağrı (0–10)<input name="pain" type="number" min="0" max="10" value="5"></label>
+        <label class="chk tall"><input type="checkbox" name="pain_unassessable"> Ağrı değerlendirilemedi</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Geçmiş ve ilaçlar <span class="tag">HBYS / e-Reçete'den otomatik</span></legend>
+      <div class="grid4">
+        <label>12 ayda acil başvuru<input name="prior_visits_365" type="number" min="0" value="1"></label>
+        <label>30 günde acil başvuru<input name="prior_visits_30" type="number" min="0" value="0"></label>
+        <label>12 ayda yatış<input name="prior_admits_365" type="number" min="0" value="0"></label>
+        <label>12 ayda kritik olay<input name="prior_critical_365" type="number" min="0" value="0"></label>
+        <label>Son başvurudan gün<input name="days_since_last_visit" type="number" min="0" placeholder="ilk başvuru"></label>
+        <label>Kullandığı ilaç sayısı<input name="med_count" type="number" min="0" placeholder="bilinmiyor"></label>
+      </div>
+      <div class="med-checks">
+        <label class="chk"><input type="checkbox" name="med_anticoag"> Antikoagülan</label>
+        <label class="chk"><input type="checkbox" name="med_antiplatelet"> Antiagregan</label>
+        <label class="chk"><input type="checkbox" name="med_insulin"> İnsülin</label>
+        <label class="chk"><input type="checkbox" name="med_antihypertensive"> Antihipertansif</label>
+        <label class="chk"><input type="checkbox" name="med_diuretic"> Diüretik</label>
+        <label class="chk"><input type="checkbox" name="med_opioid"> Opioid</label>
+        <label class="chk"><input type="checkbox" name="med_benzo"> Benzodiazepin</label>
+      </div>
+      <div class="sublegend">Önceki tanılar <span class="tag">HBYS</span></div>
+      <div class="med-checks" id="dxChecks"></div>
+    </fieldset>
+  </form>
+  <div class="drawer-foot">
+    <div class="preview" id="preview"><span class="muted">Skor önizlemesi burada görünür.</span></div>
+    <button class="btn primary" id="saveBtn">Kaydet ve kuyruğa ekle</button>
+  </div>
+</aside>
+
+<!-- Gizli risk uyarısı -->
+<div class="modal-backdrop" id="alertBackdrop" hidden>
+  <div class="modal alert-modal" role="alertdialog" aria-labelledby="alertTitle">
+    <div class="alert-head">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div><h3 id="alertTitle">Gizli yüksek risk</h3><p id="alertText"></p></div>
+    </div>
+    <ul class="reasons" id="alertReasons"></ul>
+    <div class="alert-actions">
+      <button class="btn primary" id="alertUpgrade">Alanı yükselt</button>
+      <div class="skip">
+        <select id="alertReason">
+          <option value="">Geç: gerekçe seçin…</option>
+          <option>Kronik durum, bazal değeri bu</option>
+          <option>Ölçüm hatalı, tekrarlanacak</option>
+          <option>Hekim zaten değerlendirdi</option>
+          <option>Diğer</option>
+        </select>
+        <button class="btn ghost" id="alertSkip">Geç</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model kartı -->
+<div class="modal-backdrop" id="cardBackdrop" hidden>
+  <div class="modal wide">
+    <div class="drawer-head"><div><h2>Model kartı</h2><p class="muted" id="cardSub"></p></div><button class="icon-btn" data-close="cardBackdrop">✕</button></div>
+    <div class="modal-body" id="cardBody"></div>
+  </div>
+</div>
+
+<!-- Denetim kaydı -->
+<div class="modal-backdrop" id="auditBackdrop" hidden>
+  <div class="modal wide">
+    <div class="drawer-head"><div><h2>Denetim kaydı</h2><p class="muted">Her tahmin ve kullanıcı tepkisi model sürümüyle birlikte kaydedilir.</p></div><button class="icon-btn" data-close="auditBackdrop">✕</button></div>
+    <div class="modal-body"><table class="audit"><thead><tr><th>Zaman</th><th>Olay</th><th>Hasta</th><th>Ayrıntı</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script>window.TRIAGE_AUTH_READY = new Promise((r) => (window.__authResolve = r));</script>
+<script src="/assets/firebase-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script>TriajAuth.guardDemo();</script>
+<script src="/demo/app.js"></script>
+<script src="/assets/demo-shell.js"></script>
+</body>
+</html>

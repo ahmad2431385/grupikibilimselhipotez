@@ -1,0 +1,11 @@
+# Cloud Run sunucusu için (yalnızca skorlama + API). Sürümler modelin eğitildiği ortamla aynı tutuldu.
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.10.0
+lightgbm==4.7.0
+joblib==1.6.0
+fastapi==0.168.0
+uvicorn==0.54.0
+pydantic==2.13.5
+google-auth==2.63.5
+requests==2.34.2

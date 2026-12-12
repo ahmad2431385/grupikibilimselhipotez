@@ -292,3 +292,27 @@ def test_sari_recalibration_changes_display_not_ranking(bundle_dir, tmp_path):
             assert c.p_kritik < a.p_kritik
         if i >= 15:
             assert c.p_kritik == a.p_kritik
+
+
+def test_api_requires_auth_and_isolates_users(client, monkeypatch):
+    """Web sitesi modunda: belirteçsiz istek reddedilir; her kullanıcının kuyruğu ayrıdır."""
+    import google.oauth2.id_token as idt
+    import app.server as srv
+    monkeypatch.setattr(srv, "REQUIRE_AUTH", True)
+
+    def fake_verify(token, request, audience=None):
+        if not token.startswith("ok-"):
+            raise ValueError("geçersiz")
+        return {"sub": token[3:]}
+    monkeypatch.setattr(idt, "verify_firebase_token", fake_verify)
+    assert client.get("/api/queue").status_code == 401
+    assert client.get("/api/meta").status_code == 401
+    assert client.get("/api/queue", headers={"Authorization": "Bearer kotu"}).status_code == 401
+    assert client.get("/api/health").status_code == 200  # sağlık kontrolü açık
+    ha, hb = {"Authorization": "Bearer ok-ayse"}, {"Authorization": "Bearer ok-mehmet"}
+    rec = {"age": 50, "sex": "K", "arrival": "ayakta", "complaints": ["bas_agrisi"], "heart_rate": 80}
+    p = client.post("/api/patients", json=rec, headers=ha).json()
+    ids_a = {r["id"] for r in client.get("/api/queue", headers=ha).json()["hastalar"]}
+    ids_b = {r["id"] for r in client.get("/api/queue", headers=hb).json()["hastalar"]}
+    assert p["id"] in ids_a and p["id"] not in ids_b
+    assert client.post(f"/api/patients/{p['id']}/action", json={"eylem": "muayeneye_al"}, headers=hb).status_code == 404

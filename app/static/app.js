@@ -5,6 +5,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (p, d = 0) => (p * 100).toLocaleString("tr-TR", { maximumFractionDigits: d, minimumFractionDigits: d });
+// Model olasılıkları için: %0 ve %100 kesinlik ima eder, bu yüzden uçlar "<1" / ">99" gösterilir.
+const pctR = (p, d = 0) => (p >= 0.995 ? ">99" : p < 0.01 && d === 0 ? "<1" : pct(p, d));
 const fmtNum = (x, d = 3) => (x == null ? "–" : Number(x).toLocaleString("tr-TR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
 const state = {
@@ -12,8 +14,16 @@ const state = {
   seen: new Set(), firstLoad: true, cc: [], ccFlat: [], alertQueue: [], liveTimer: null,
 };
 
+// Web sitesi modunda (Firebase) sayfa, kimlik belirtecini veren bir söz (promise) tanımlar: window.TRIAGE_AUTH_READY
 async function api(path, opts = {}) {
-  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const headers = { "Content-Type": "application/json" };
+  if (window.TRIAGE_AUTH_READY) {
+    const getToken = await window.TRIAGE_AUTH_READY;
+    const tok = getToken && (await getToken());
+    if (tok) headers.Authorization = "Bearer " + tok;
+  }
+  const r = await fetch(path, { ...opts, headers });
+  if (r.status === 401 && window.TRIAGE_ON_UNAUTHORIZED) window.TRIAGE_ON_UNAUTHORIZED();
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
   return r.json();
 }
@@ -83,8 +93,8 @@ function renderQueue(fresh = new Set()) {
       <td><div class="chips">${r.complaints.slice(0, 3).map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("")}</div>
           ${top.etiket ? `<div class="pmeta">▲ ${esc(top.etiket === "Şikâyet" ? top.deger : `${top.etiket}: ${top.deger}`)}</div>` : ""}</td>
       <td class="c-score"><div class="scorebar"><div class="track"><div class="fill" style="width:${s.oncelik_puani}%"></div></div><b>${Math.round(s.oncelik_puani)}</b></div></td>
-      <td class="num risk">%${pct(s.p_kritik, 1)}</td>
-      <td class="num risk">%${pct(s.p_yatis)}</td>
+      <td class="num risk">%${pctR(s.p_kritik, 1)}</td>
+      <td class="num risk">%${pctR(s.p_yatis)}</td>
       <td class="c-wait"><div class="wait ${over ? "over" : ""}" data-wait="${esc(r.id)}">${fmtWait(wait)} <small>/ ${r.hedef_dk} dk</small><div class="wtrack"><div class="wfill" style="width:${frac * 100}%"></div></div></div></td>
     </tr>`;
   }).join("");
@@ -160,10 +170,10 @@ function renderDetail(r) {
     <div class="d-section">
       <h3>Risk</h3>
       <div class="tiles">
-        <div class="tile"><div class="lbl">Kritik sonuç riski</div><div class="big">%${pct(s.p_kritik, 1)}</div>
+        <div class="tile"><div class="lbl">Kritik sonuç riski</div><div class="big">%${pctR(s.p_kritik, 1)}</div>
           <div class="freq">Benzer 100 hastadan yaklaşık <b>${k100 < 1 ? "1'den az" : k100}</b> hastada yoğun bakım (12 sa), vazopresör, entübasyon, resüsitasyon gerekti ya da hasta 24 saat içinde öldü.</div>
           <div class="cmp">Sarı alan ortalaması %${pct(ref.kritik_ESI3_ort || 0, 1)} · ESI 2 ortalaması %${pct(ref.kritik_ESI2_ort || 0, 1)}</div></div>
-        <div class="tile"><div class="lbl">Yatış olasılığı</div><div class="big">%${pct(s.p_yatis)}</div>
+        <div class="tile"><div class="lbl">Yatış olasılığı</div><div class="big">%${pctR(s.p_yatis)}</div>
           <div class="freq">Benzer 10 hastadan <b>${y10}</b>'${y10 === 1 ? "i" : "u"} yatırıldı veya sevk edildi.</div>${pictos(y10)}
           <div class="cmp">Sarı alan ort. %${pct(ref.yatis_ESI3_ort || 0)} · ESI 2 ort. %${pct(ref.yatis_ESI2_ort || 0)}</div></div>
       </div>
@@ -229,7 +239,7 @@ function showNextAlert() {
 function openAlert(r) {
   alertFor = r;
   const s = r.skor;
-  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama risk profili ESI 2 hastalarına benziyor: kritik sonuç riski <b>%${pct(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pct(s.p_yatis)}</b>.`;
+  $("#alertText").innerHTML = `<b>${esc(r.ad)}</b> sarı alanda bekliyor ama risk profili ESI 2 hastalarına benziyor: kritik sonuç riski <b>%${pctR(s.p_kritik, 1)}</b>, yatış olasılığı <b>%${pctR(s.p_yatis)}</b>.`;
   $("#alertReasons").innerHTML = s.gerekceler.filter((g) => g.yon === "artiriyor").map((g) =>
     `<li class="up"><span class="arrow">▲</span>${esc(g.etiket === "Şikâyet" ? "Şikâyet: " + g.deger : g.etiket)}<span class="val">${g.etiket === "Şikâyet" ? "" : esc(g.deger)}</span></li>`).join("");
   $("#alertReason").value = "";
@@ -288,8 +298,8 @@ async function preview() {
     $("#preview").innerHTML = s.kapsam_disi ? `<span class="muted">${esc(s.kapsam_disi)} Skor gösterilmez.</span>` : `
       <span class="lv ${s.duzey}">${s.duzey}</span>
       <div><div class="pv-lbl">Öncelik</div><div class="pv-num">${Math.round(s.oncelik_puani)}</div></div>
-      <div><div class="pv-lbl">Kritik</div><div class="pv-num">%${pct(s.p_kritik, 1)}</div></div>
-      <div><div class="pv-lbl">Yatış</div><div class="pv-num">%${pct(s.p_yatis)}</div></div>
+      <div><div class="pv-lbl">Kritik</div><div class="pv-num">%${pctR(s.p_kritik, 1)}</div></div>
+      <div><div class="pv-lbl">Yatış</div><div class="pv-num">%${pctR(s.p_yatis)}</div></div>
       <div class="pv-reason">${s.gizli_risk ? "<b>Gizli yüksek risk</b><br>" : ""}${esc(top)}</div>`;
   } catch { $("#preview").innerHTML = `<span class="muted">Skor hesaplanamadı. Kayıt yine de yapılabilir.</span>`; }
 }

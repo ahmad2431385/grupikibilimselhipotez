@@ -28,7 +28,7 @@
 
 <div class="disclaimer" role="note">
   <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-  <span><b>Araştırma prototipi.</b> Klinik kullanım için onaylı değildir. Ekrandaki hastaların tümü sentetiktir (uydurma). Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</span>
+  <span><b>Araştırma prototipi.</b> Klinik kullanım için onaylı değildir. Ekrandaki hastaların tümü sentetiktir (uydurma); <b>gerçek hasta bilgisi girmeyin</b>. Skor öneridir; triaj kararı ve muayene sırası klinisyene aittir. Düşük skor hiçbir hastanın aciliyetini düşürmek için kullanılmaz.</span>
 </div>
 
 <main class="layout">
@@ -89,7 +89,7 @@
     <fieldset>
       <legend>Hasta</legend>
       <div class="grid3">
-        <label>Ad (demo)<input name="ad" placeholder="ör. Deniz Y."></label>
+        <label>Ad (demo, uydurma)<input name="ad" placeholder="ör. Deniz Y." maxlength="40" title="Gerçek hasta adı veya bilgisi girmeyin"></label>
         <label>Yaş <span class="tag">HBYS</span><input name="age" type="number" min="0" max="120" value="58"></label>
         <label>Cinsiyet<select name="sex"><option value="K">Kadın</option><option value="E">Erkek</option></select></label>
       </div>

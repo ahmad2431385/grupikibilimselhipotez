@@ -4,6 +4,11 @@
 
 ARAŞTIRMA PROTOTİPİDİR, klinik kullanım için onaylı değildir. Demo yalnızca sentetik hastalarla çalışır.
 Hasta durumu bellek içindedir; her tahmin ve kullanıcı tepkisi denetim günlüğüne yazılır.
+
+Web sitesi modu (Cloud Run):
+    REQUIRE_AUTH=1 FIREBASE_PROJECT=<proje-kimliği>
+Her istek Firebase kimlik belirteci (Authorization: Bearer <idToken>) taşımalıdır. Her kullanıcının kendi demo
+kuyruğu vardır (bellekte, en fazla MAX_SESSIONS oturum, 2 saat hareketsizlikte silinir). Kalıcı veri tutulmaz.
 """
 from __future__ import annotations
 
@@ -15,7 +20,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -28,8 +33,31 @@ ROOT = Path(__file__).resolve().parent
 MODEL_DIR = Path(os.environ.get("TRIAGE_MODEL", ROOT.parent / "models" / "triage_v1"))
 STATIC = ROOT / "static"
 
-app = FastAPI(title="Triaj Öncelik Asistanı", version="0.1.0")
-_lock = threading.Lock()
+REQUIRE_AUTH = os.environ.get("REQUIRE_AUTH", "0") == "1"
+FIREBASE_PROJECT = os.environ.get("FIREBASE_PROJECT", "")
+MAX_SESSIONS = int(os.environ.get("MAX_SESSIONS", "200"))
+SESSION_TTL_S = 2 * 3600
+
+app = FastAPI(title="Triaj Öncelik Asistanı", version="0.2.0",
+              docs_url=None if REQUIRE_AUTH else "/docs", redoc_url=None, openapi_url=None if REQUIRE_AUTH else "/openapi.json")
+_lock = threading.RLock()
+
+
+class Session:
+    """Bir kullanıcının demo kuyruğu ve denetim kaydı (yalnızca bellekte)."""
+
+    def __init__(self, model: TriageModel):
+        self.model = model
+        self.patients: dict[str, dict] = {}
+        self.audit: list[dict] = []
+        self.rng = random.Random(42)
+        self.counter = 0
+        self.last_seen = time.time()
+
+    def log(self, event: str, pid: str | None, **kw):
+        self.audit.append({"zaman": datetime.now().isoformat(timespec="seconds"), "olay": event, "hasta": pid,
+                           "model_surum": self.model.version, **kw})
+        self.audit = self.audit[-2000:]
 
 
 class State:
@@ -37,15 +65,7 @@ class State:
         self.model = TriageModel(MODEL_DIR / "bundle.joblib")
         card = MODEL_DIR / "model_card.json"
         self.card = json.loads(card.read_text()) if card.exists() else {}
-        self.patients: dict[str, dict] = {}
-        self.audit: list[dict] = []
-        self.rng = random.Random(42)
-        self.counter = 0
-
-    def log(self, event: str, pid: str | None, **kw):
-        self.audit.append({"zaman": datetime.now().isoformat(timespec="seconds"), "olay": event, "hasta": pid,
-                           "model_surum": self.model.version, **kw})
-        self.audit = self.audit[-2000:]
+        self.sessions: dict[str, Session] = {}
 
 
 S: State | None = None
@@ -55,12 +75,47 @@ def state() -> State:
     global S
     if S is None:
         S = State()
-        reset_demo()
     return S
 
 
-def _score_and_store(rec: dict, source: str, sc: dict | None = None) -> dict:
-    st = S
+def _verify(request: Request) -> str:
+    """Oturum anahtarı: kimlik doğrulama açıksa Firebase kullanıcı kimliği (uid), değilse 'yerel'."""
+    if not REQUIRE_AUTH:
+        return "yerel"
+    h = request.headers.get("authorization", "")
+    if not h.lower().startswith("bearer "):
+        raise HTTPException(401, "Oturum açmanız gerekiyor")
+    try:
+        from google.auth.transport import requests as g_requests
+        from google.oauth2 import id_token
+        claims = id_token.verify_firebase_token(h[7:].strip(), g_requests.Request(), audience=FIREBASE_PROJECT)
+    except Exception:
+        raise HTTPException(401, "Oturum geçersiz veya süresi dolmuş; lütfen yeniden giriş yapın")
+    if not claims or not claims.get("sub"):
+        raise HTTPException(401, "Oturum geçersiz")
+    return claims["sub"]
+
+
+def session(request: Request) -> Session:
+    key = _verify(request)
+    st = state()
+    now = time.time()
+    with _lock:
+        for k in [k for k, v in st.sessions.items() if now - v.last_seen > SESSION_TTL_S]:
+            del st.sessions[k]
+        sess = st.sessions.get(key)
+        if sess is None:
+            if len(st.sessions) >= MAX_SESSIONS:
+                oldest = min(st.sessions, key=lambda k: st.sessions[k].last_seen)
+                del st.sessions[oldest]
+            sess = Session(st.model)
+            st.sessions[key] = sess
+            reset_demo(sess)
+        sess.last_seen = now
+        return sess
+
+
+def _score_and_store(st: Session, rec: dict, source: str, sc: dict | None = None) -> dict:
     sc = sc or st.model.score([rec])[0].as_dict()
     rec["skor"] = sc
     st.patients[rec["id"]] = rec
@@ -69,8 +124,7 @@ def _score_and_store(rec: dict, source: str, sc: dict | None = None) -> dict:
     return rec
 
 
-def reset_demo(n: int = 50, seed: int = 7):
-    st = S
+def reset_demo(st: Session, n: int = 50, seed: int = 7):
     st.patients.clear()
     now = time.time()
     recs = make_queue(n, seed=seed, area="sari") + make_queue(14, seed=seed + 1, area="yesil")
@@ -81,7 +135,7 @@ def reset_demo(n: int = 50, seed: int = 7):
         rec["arrival_hour"] = datetime.fromtimestamp(rec["giris_ts"]).hour
         rec["durum"] = "bekliyor"
     for rec, sc in zip(recs, st.model.score(recs)):  # toplu skorlama
-        _score_and_store(rec, "demo_baslangic", sc.as_dict())
+        _score_and_store(st, rec, "demo_baslangic", sc.as_dict())
     st.counter = 1000
 
 
@@ -169,7 +223,7 @@ class ActionIn(BaseModel):
 
 
 @app.get("/api/meta")
-def meta():
+def meta(_uid: str = Depends(_verify)):
     st = state()
     groups: dict[str, list] = {}
     for c in COMPLAINTS:
@@ -197,8 +251,7 @@ def meta():
 
 
 @app.get("/api/queue")
-def queue(alan: str = "sari"):
-    st = state()
+def queue(alan: str = "sari", st: Session = Depends(session)):
     now = time.time()
     with _lock:
         rows = [_public(r, now) for r in st.patients.values() if r["alan"] == alan and r["durum"] == "bekliyor"]
@@ -210,16 +263,14 @@ def queue(alan: str = "sari"):
 
 
 @app.post("/api/score")
-def score_preview(t: TriageIn):
-    st = state()
+def score_preview(t: TriageIn, st: Session = Depends(session)):
     rec = t.model_dump()
     rec["arrival_hour"] = datetime.now().hour
     return st.model.score([rec])[0].as_dict()
 
 
 @app.post("/api/patients")
-def add_patient(t: TriageIn):
-    st = state()
+def add_patient(t: TriageIn, st: Session = Depends(session)):
     with _lock:
         st.counter += 1
         rec = t.model_dump()
@@ -228,13 +279,12 @@ def add_patient(t: TriageIn):
         rec["giris_ts"] = time.time()
         rec["arrival_hour"] = datetime.now().hour
         rec["durum"] = "bekliyor" if rec["alan"] != "kirmizi" else "kirmizi_alanda"
-        _score_and_store(rec, "triage_formu")
+        _score_and_store(st, rec, "triage_formu")
         return _public(rec, time.time())
 
 
 @app.post("/api/patients/{pid}/action")
-def action(pid: str, a: ActionIn):
-    st = state()
+def action(pid: str, a: ActionIn, st: Session = Depends(session)):
     with _lock:
         rec = st.patients.get(pid)
         if not rec:
@@ -261,9 +311,8 @@ def action(pid: str, a: ActionIn):
 
 
 @app.post("/api/demo/arrival")
-def demo_arrival():
+def demo_arrival(st: Session = Depends(session)):
     """Bekleme salonuna yeni bir sentetik hasta gelir (canlı akış simülasyonu)."""
-    st = state()
     with _lock:
         st.counter += 1
         rec = make_patient(st.rng, st.counter, wait_min=0, area="sari")
@@ -272,22 +321,21 @@ def demo_arrival():
         rec["giris_ts"] = time.time()
         rec["arrival_hour"] = datetime.now().hour
         rec["durum"] = "bekliyor"
-        _score_and_store(rec, "demo_gelis")
+        _score_and_store(st, rec, "demo_gelis")
         return _public(rec, time.time())
 
 
 @app.post("/api/demo/reset")
-def demo_reset():
-    state()
+def demo_reset(st: Session = Depends(session)):
     with _lock:
-        reset_demo(seed=random.randint(1, 10_000))
-        S.log("demo_sifirlandi", None)
+        reset_demo(st, seed=random.randint(1, 10_000))
+        st.log("demo_sifirlandi", None)
     return {"ok": True}
 
 
 @app.get("/api/audit")
-def audit(limit: int = 100):
-    return list(reversed(state().audit[-limit:]))
+def audit(limit: int = 100, st: Session = Depends(session)):
+    return list(reversed(st.audit[-limit:]))
 
 
 @app.get("/api/health")

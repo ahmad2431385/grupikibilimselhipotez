@@ -1,0 +1,11 @@
+# gcloud run deploy --source . yalnızca aşağıdakileri yükler (beyaz liste).
+# Not: Bu dosya olmasaydı gcloud .gitignore'u kullanır ve models/ klasörünü (model paketi) atlardı.
+/*
+!/Dockerfile
+!/requirements-api.txt
+!/triage/
+!/app/
+!/models/
+/models/*
+!/models/triage_v1_3/
+**/__pycache__/

@@ -244,3 +244,5 @@ table.simple td.num{text-align:right}
 .sublegend{font-size:12px;font-weight:700;color:var(--muted);margin:16px 0 0;display:flex;gap:8px;align-items:center}
 .kv span:nth-child(even){text-align:right}
 .bars.wide .row{grid-template-columns:200px 1fr 64px}
+
+a.btn{text-decoration:none}

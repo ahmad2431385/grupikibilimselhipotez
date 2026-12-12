@@ -22,3 +22,7 @@ __pycache__/
 models/
 *.joblib
 .pytest_cache/
+
+# Web sitesi derleme bağımlılıkları
+web/node_modules/
+.firebase/

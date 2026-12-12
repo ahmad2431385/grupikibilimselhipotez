@@ -11,3 +11,4 @@ fastapi>=0.110
 uvicorn>=0.29
 pytest
 httpx
+google-auth>=2.30   # web sitesi modunda Firebase kimlik doğrulaması

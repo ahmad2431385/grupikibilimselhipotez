@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ürün hakkında · Triaj Öncelik Asistanı</title>
+<meta name="description" content="Triaj Öncelik Asistanı'nın neyi tahmin ettiği, hangi veriyle geliştirildiği, nasıl doğrulandığı ve sınırları.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/firebase-config.js"></script>
+<script src="/assets/auth.js"></script>
+</head>
+<body>
+<div id="nav"></div>
+<main class="doc">
+<div class="wrap narrow">
+  <span class="eyebrow">Sürüm 1.3 · Aralık 2026</span>
+  <h1>Ürün hakkında</h1>
+  <p class="lead">Bu sayfa, modelin neyi tahmin ettiğini, hangi veriyle geliştirildiğini, nasıl sınandığını ve nerede yanılabileceğini açıkça anlatır.</p>
+  <div class="toc">
+    <a href="#amac">Amaç</a><a href="#cikti">Ne tahmin eder?</a><a href="#girdi">Girdiler</a><a href="#veri">Veri</a>
+    <a href="#dogrulama">Doğrulama</a><a href="#oncelik">Öncelik düzeyleri</a><a href="#sinirlar">Sınırlar</a><a href="#durum">Yasal durum</a>
+  </div>
+
+  <h2 id="amac">Amaç ve kullanım alanı</h2>
+  <p>Triaj Öncelik Asistanı, acil serviste <b>sarı (ve yeşil) alanda bekleyen yetişkin hastaların</b> muayene sırasını
+    belirlemede triaj hemşiresine ve acil hekimine yardımcı olmak için tasarlanmış bir <b>klinik karar destek</b> prototipidir.</p>
+  <ul>
+    <li><b>Kimler için:</b> triaj hemşiresi, acil hekimi, acil servis sorumlusu.</li>
+    <li><b>Kimler için değil:</b> 18 yaş altı hastalar, gebeler ve doğrudan travma ekibine alınan hastalar (bu hastalarda skor gösterilmez).</li>
+    <li><b>Ne yapmaz:</b> tanı koymaz, tedavi önermez, triaj rengini kendiliğinden değiştirmez. Son karar her zaman klinisyenindir.</li>
+  </ul>
+
+  <h2 id="cikti">Ne tahmin eder?</h2>
+  <table>
+    <tr><th>Çıktı</th><th>Anlamı</th></tr>
+    <tr><td><b>Kritik olay riski</b></td><td>Gelişten sonraki 12 saat içinde yoğun bakım yatışı; acil kalışı sırasında damardan tansiyon destek ilacı (vazopresör/inotrop), entübasyon ilacı veya canlandırma ilacı verilmesi; ya da 24 saat içinde ölüm.</td></tr>
+    <tr><td><b>Yatış olasılığı</b></td><td>Servise ya da yoğun bakıma yatış veya başka hastaneye sevk.</td></tr>
+    <tr><td><b>Öncelik puanı (0–100)</b></td><td>İki riskin sarı alan hastaları arasındaki sıralaması (kritik risk %70, yatış %30 ağırlıklı).</td></tr>
+    <tr><td><b>Gerekçeler</b></td><td>Her hasta için riski en çok artıran ve azaltan nedenler (SHAP katkıları). Nedensellik değil, modelin dayanağıdır.</td></tr>
+  </table>
+  <p>Kritik olay tanımı, “bu hastaya ne kadar çabuk bakılmalı?” sorusuna en yakın, kayıtlardan nesnel olarak ölçülebilen sonuçlar seçilerek yapıldı.
+    Yalnızca yatışa bakmak yetersizdir; yatış, yatak durumu ve hekim alışkanlığından da etkilenir.</p>
+
+  <h2 id="girdi">Girdiler</h2>
+  <p>Hepsi triaj anında elde bulunan bilgilerdir; laboratuvar sonucu veya görüntüleme beklenmez.</p>
+  <ul>
+    <li><b>Triaj formu:</b> şikâyet (150 maddelik yapılandırılmış liste), ateş, nabız, solunum sayısı, oksijen satürasyonu, tansiyon, ağrı, geliş şekli.</li>
+    <li><b>Hastane bilgi sisteminden:</b> yaş, cinsiyet, son 12 ayda acil başvurusu ve yatış, önceki kritik olaylar, 18 kronik hastalık grubu, kullandığı ilaç grupları.</li>
+    <li><b>Kullanılmayanlar:</b> ırk, sigorta, triaj rengi veya seviyesi, acil servis doluluğu.</li>
+  </ul>
+
+  <h2 id="veri">Geliştirme verisi</h2>
+  <p>Model, PhysioNet üzerinden lisanslı erişimle kullanılan <b>MIMIC-IV-ED 2.2</b> ve <b>MIMIC-IV 3.1</b> veri setleriyle geliştirildi
+    (ABD, Boston'da bir akademik hastanenin acil servisi, 2011–2019). Görülmeden ayrılan hastalar çıkarıldıktan sonra 413.222 başvuru kullanıldı.
+    Veri setinin kendisi ve ondan türetilen model dosyaları bu sitede yayımlanmaz; site yalnızca toplu sonuçları gösterir.</p>
+
+  <h2 id="dogrulama">Nasıl doğrulandı?</h2>
+  <ul>
+    <li><b>Hasta bazlı ayrım:</b> eğitim %65, kalibrasyon %10, test %25. Aynı hasta iki tarafa düşmez; test seti yalnızca bir kez açıldı.</li>
+    <li><b>Zaman bazlı sınama:</b> 2016'ya kadarki hastalarla eğitilen model, 2018 ve sonrasındaki hastalarda sınandı.</li>
+    <li><b>Sızıntı denetimi:</b> geçmiş bilgiler yalnızca triaj anında gerçekten bitmiş olaylardan hesaplanır. Sonuçlar rastgele karıştırıldığında model hiçbir şey öğrenemiyor (AUROC 0,51).</li>
+    <li><b>Permütasyon testi:</b> model en çok vital bulgulara ve şikâyete dayanıyor; bu klinik olarak beklenen bir sonuçtur.</li>
+  </ul>
+  <table>
+    <tr><th>Ölçüt (test seti)</th><th>Kritik olay</th><th>Yatış</th></tr>
+    <tr><td>AUROC, model</td><td><b>0,899</b> (%95 GA 0,896–0,903)</td><td><b>0,862</b> (0,860–0,864)</td></tr>
+    <tr><td>AUROC, yalnızca triaj seviyesi (ESI)</td><td>0,797</td><td>0,709</td></tr>
+    <tr><td>AUROC, 2018 ve sonrası</td><td>0,893</td><td>0,862</td></tr>
+    <tr><td>Kalibrasyon eğimi (ideal 1)</td><td>0,99</td><td>1,00</td></tr>
+    <tr><td>Kadın / erkek AUROC</td><td>0,904 / 0,892</td><td>0,860 / 0,861</td></tr>
+  </table>
+
+  <h2 id="oncelik">Öncelik düzeyleri</h2>
+  <table>
+    <tr><th>Düzey</th><th>Hedef süre</th><th>Ne zaman?</th></tr>
+    <tr><td><span class="lv lv1">P1</span> Gizli yüksek risk</td><td>10 dk</td><td>Riski, kırmızı alana yakın (ESI 2) hastaların ortalamasına ulaşan sarı alan hastası. Sarı alanın en fazla %10'u.</td></tr>
+    <tr><td><span class="lv lv2">P2</span> Çok öncelikli</td><td>30 dk</td><td>Öncelik puanı sarı alanın üst %25'inde.</td></tr>
+    <tr><td><span class="lv lv3">P3</span> Öncelikli</td><td>60 dk</td><td>Orta %35.</td></tr>
+    <tr><td><span class="lv lv4">P4</span> Standart</td><td>120 dk</td><td>Kalan hastalar. Hedef süreyi aşan P3/P4 hasta bir düzey yükselir.</td></tr>
+  </table>
+
+  <h2 id="sinirlar">Bilinen sınırlar</h2>
+  <ul>
+    <li>Tek merkez ve ABD verisi. <b>Türkiye'de henüz doğrulanmadı</b>; kullanılmadan önce yerel veriyle sınanması ve yeniden kalibre edilmesi gerekir.</li>
+    <li>Sarı alanda kritik olay seyrektir (%2 civarı); P1 uyarısı alan her hasta kritik olmayacaktır. Uyarı “daha yakından bak” anlamına gelir.</li>
+    <li>80 yaş üstünde ayırt etme gücü daha düşüktür (0,85). Veri setinde 89 yaş üstü gizlendiği için 90 ve üstü tek grup sayılır.</li>
+    <li>Vital bulgu veya şikâyet eksikse skor daha az güvenilirdir; ekranda uyarı gösterilir.</li>
+    <li>Gerekçeler modelin dayanağını gösterir, hastalığın nedenini açıklamaz.</li>
+  </ul>
+
+  <h2 id="durum">Yasal durum</h2>
+  <div class="callout"><b>Bu ürün bir araştırma prototipidir.</b> Tıbbi cihaz olarak onaylanmamıştır ve CE işareti yoktur. Klinik kararlarda kullanılmamalıdır.
+    Klinik kullanıma geçiş, Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) düzenlemeleri ve AB Tıbbi Cihaz Tüzüğü (MDR) kapsamında değerlendirme, klinik araştırma ve etik kurul onayı gerektirir.</div>
+  <p>Sorular ve iş birliği önerileri için: <a href="mailto:iletisim@ornek.com">iletisim@ornek.com</a> <span class="note">(yayından önce gerçek adresle değiştirilecek)</span></p>
+</div>
+</main>
+<div id="footer"></div>
+<script src="/assets/site.js"></script>
+</body>
+</html>
