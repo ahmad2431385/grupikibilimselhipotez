@@ -1,0 +1,20 @@
+# --- MIMIC-IV hasta düzeyi veri ASLA repoya girmez (PhysioNet DUA) ---
+data/
+raw/
+parquet/
+staging/
+*.csv
+*.csv.gz
+*.parquet
+*.zip
+*.duckdb
+*.duckdb.wal
+# Sentetik test verisi de yerelde kalsın
+synthetic/
+# Sadece outputs/shareable/ içindeki, küçük hücreleri gizlenmiş özetler paylaşılabilir
+outputs/*
+!outputs/shareable/
+outputs/shareable/*
+!outputs/shareable/README.md
+__pycache__/
+.venv/
