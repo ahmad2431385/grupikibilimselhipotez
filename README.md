@@ -70,5 +70,7 @@ MIMIC_PARQUET=synthetic/parquet MIMIC_OUT=synthetic/out python scripts/03_eda.py
 | `scripts/02_dictionary.py` | Otomatik veri sözlüğü |
 | `scripts/03_eda.py` | Keşifsel analiz, 13 özet tablo |
 | `scripts/make_synthetic.py` | MIMIC şemasında sahte test verisi |
+| `scripts/pilot_ed/` | MIMIC-IV-ED pilot betikleri (şema, dağılımlar, pilot testler, sızıntı kontrolü) |
+| `docs/triage_model_plani.md` | Triage risk skoru modeli oluşturma planı |
 | `docs/hipotez_yonleri.md` | İlk hipotez adayları ve test planları |
 | `outputs/shareable/` | Paylaşılabilir özet çıktılar (repoya yalnızca README girer) |
