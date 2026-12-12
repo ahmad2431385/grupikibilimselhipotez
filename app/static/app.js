@@ -24,7 +24,14 @@ async function api(path, opts = {}) {
   }
   const r = await fetch(path, { ...opts, headers });
   if (r.status === 401 && window.TRIAGE_ON_UNAUTHORIZED) window.TRIAGE_ON_UNAUTHORIZED();
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  if (!r.ok) {
+    const body = await r.json().catch(() => null);
+    const err = new Error((body && body.detail) || r.statusText || "HTTP " + r.status);
+    err.status = r.status;
+    // Yanıt JSON değilse (ör. barındırmanın 404 sayfası) istek model sunucusuna hiç ulaşmamıştır.
+    err.noServer = body === null || [502, 503, 504].includes(r.status);
+    throw err;
+  }
   return r.json();
 }
 
@@ -440,7 +447,18 @@ async function init() {
 }
 init().catch((e) => {
   // Model sunucusu yoksa (ör. site yayında, sunucu henüz kurulmadı) anlaşılır bir mesaj göster.
-  const down = /not found|failed to fetch|bad gateway|service unavailable/i.test(String(e.message));
-  const text = down ? "Demo sunucusu şu an çalışmıyor veya henüz yayında değil. Lütfen daha sonra yeniden deneyin." : "Başlatılamadı: " + e.message;
-  document.body.insertAdjacentHTML("beforeend", `<div class="toast">${esc(text)}</div>`);
+  if (e && e.status === 401) return; // giriş sayfasına yönlendiriliyor
+  // TypeError: tarayıcı sunucuya hiç bağlanamadı (ağ hatası).
+  const down = !e || e.noServer || e instanceof TypeError || !e.message;
+  const title = down ? "Demo sunucusu henüz yayında değil" : "Demo başlatılamadı";
+  const text = down
+    ? "Hesabınız ve girişiniz çalışıyor; ancak canlı demoyu çalıştıran model sunucusu şu an kapalı veya henüz kurulmadı. Lütfen daha sonra yeniden deneyin."
+    : "Beklenmeyen bir hata oluştu: " + e.message;
+  document.body.insertAdjacentHTML("beforeend", `<div id="startError" role="alert" style="position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.72)">
+    <div style="max-width:460px;background:#fff;color:#0f172a;border-radius:14px;padding:28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);font:16px/1.5 system-ui,sans-serif">
+      <h2 style="margin:0 0 10px;font-size:20px">${esc(title)}</h2>
+      <p style="margin:0 0 20px">${esc(text)}</p>
+      <a href="/" style="display:inline-block;margin:0 6px;padding:10px 18px;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none">Siteye dön</a>
+      <a href="" onclick="location.reload();return false" style="display:inline-block;margin:0 6px;padding:10px 18px;border-radius:8px;border:1px solid #cbd5e1;color:#0f172a;text-decoration:none">Yeniden dene</a>
+    </div></div>`);
 });

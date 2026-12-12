@@ -88,7 +88,12 @@
     return;
   }
   var redirecting = false;
-  A.onUser(function (u) { if (u && !redirecting) { redirecting = true; location.replace(next); } });
+  A.onUser(function (u) {
+    if (!u || redirecting) return;
+    redirecting = true;
+    // Kayıt sırasında ad ve doğrulama e-postası tamamlanmadan sayfadan ayrılma.
+    A.whenIdle().then(function () { location.replace(next); });
+  });
 
   $("formIn").onsubmit = function (e) {
     e.preventDefault(); var f = e.target; busy(f, true);
@@ -106,7 +111,10 @@
     A.reset(email).then(function () { show("Şifre sıfırlama bağlantısı e-postanıza gönderildi (hesap varsa).", true); })
       .catch(function (err) { show(A.message(err)); });
   };
-  $("googleBtn").onclick = function () { A.google().catch(function (err) { show(A.message(err)); }); };
+  $("googleBtn").onclick = function () {
+    var b = $("googleBtn"); b.disabled = true;
+    A.google().catch(function (err) { show(A.message(err)); }).then(function () { b.disabled = false; });
+  };
 })();
 </script>
 </body>

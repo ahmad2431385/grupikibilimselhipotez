@@ -38,16 +38,47 @@ const ERR = {
   "auth/user-not-found": "E-posta veya şifre hatalı.",
   "auth/too-many-requests": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.",
   "auth/popup-closed-by-user": "Google penceresi kapatıldı.",
+  "auth/cancelled-popup-request": "Google penceresi zaten açık. O pencereden devam edin.",
+  "auth/popup-blocked": "Tarayıcınız Google penceresini engelledi. Açılır pencerelere izin verin ya da e-posta ve şifre ile devam edin.",
+  "auth/operation-not-supported-in-this-environment": "Bu tarayıcıda Google ile giriş yapılamıyor. Sayfayı Chrome veya Safari'de açın ya da e-posta ve şifre ile devam edin.",
+  "auth/web-storage-unsupported": "Tarayıcınız oturum bilgisini saklamaya izin vermiyor. Gizli sekmeyi kapatıp veya çerezlere izin verip yeniden deneyin.",
+  "auth/unauthorized-domain": "Bu adresten giriş henüz etkinleştirilmedi. Lütfen site yöneticisine bildirin.",
+  "auth/user-disabled": "Bu hesap devre dışı bırakılmış.",
+  "auth/missing-email": "E-posta adresinizi yazın.",
   "auth/network-request-failed": "Ağ bağlantısı kurulamadı.",
 };
-const msg = (e) => ERR[e && e.code] || "İşlem tamamlanamadı. Lütfen yeniden deneyin.";
+// Uygulama içi tarayıcılar (Instagram, WhatsApp, Facebook vb.) Google penceresini açamaz.
+const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent || "");
+const msg = (e) => {
+  const code = e && e.code;
+  if (ERR[code]) return ERR[code];
+  if (inApp) return ERR["auth/operation-not-supported-in-this-environment"];
+  return "İşlem tamamlanamadı. Lütfen yeniden deneyin.";
+};
 
 function onUser(cb) {
   if (preview) { cb(null); return () => {}; }
   return onAuthStateChanged(auth, cb);
 }
 
-const safeNext = (n) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/demo/");
+// Giriş sonrası yalnızca bu sitenin içindeki bir sayfaya gidilir. Ters eğik çizgi ve denetim karakterleri
+// tarayıcıda "//" gibi yorumlanıp başka siteye götürebildiği için reddedilir; sonuç ayrıca köken ile doğrulanır.
+const safeNext = (n) => {
+  const fallback = "/demo/";
+  if (typeof n !== "string" || !n.startsWith("/") || n.startsWith("//")) return fallback;
+  if (/[\\\u0000-\u001f\u007f]/.test(n)) return fallback;
+  try {
+    const u = new URL(n, location.origin);
+    if (u.origin !== location.origin) return fallback;
+    return u.pathname + u.search + u.hash;
+  } catch (_) {
+    return fallback;
+  }
+};
+
+// Kayıt sürerken (ad kaydı, doğrulama e-postası) sayfa yönlendirmesi bekletilir.
+let pending = Promise.resolve();
+let googleBusy = false;
 
 window.TriajAuth = {
   preview,
@@ -58,16 +89,34 @@ window.TriajAuth = {
     return signInWithEmailAndPassword(auth, email, password);
   },
   async signUp(name, email, password) {
+    if (!email) throw { code: "auth/missing-email" };
     if (String(password).length < 8) throw { code: "auth/weak-password" };
-    const c = await createUserWithEmailAndPassword(auth, email, password);
-    if (name) await updateProfile(c.user, { displayName: name });
-    sendEmailVerification(c.user).catch(() => {});
-    return c;
+    let done;
+    pending = new Promise((r) => (done = r));
+    try {
+      const c = await createUserWithEmailAndPassword(auth, email, password);
+      if (name) await updateProfile(c.user, { displayName: name }).catch(() => {});
+      await sendEmailVerification(c.user).catch(() => {});
+      return c;
+    } finally {
+      done();
+    }
+  },
+  // Yönlendirmeden önce süren kayıt işlemlerinin bitmesini bekler.
+  whenIdle() {
+    return pending;
   },
   async google() {
-    return signInWithPopup(auth, new GoogleAuthProvider());
+    if (googleBusy) throw { code: "auth/cancelled-popup-request" };
+    googleBusy = true;
+    try {
+      return await signInWithPopup(auth, new GoogleAuthProvider());
+    } finally {
+      googleBusy = false;
+    }
   },
   async reset(email) {
+    if (!email) throw { code: "auth/missing-email" };
     return sendPasswordResetEmail(auth, email);
   },
   async signOut() {
