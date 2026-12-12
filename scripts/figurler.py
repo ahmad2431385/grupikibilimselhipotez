@@ -54,6 +54,7 @@ plt.rcParams.update({
     "figure.facecolor": YUZEY,
     "axes.facecolor": YUZEY,
     "savefig.facecolor": YUZEY,
+    "svg.hashsalt": "triaige",  # SVG kimlikleri her çalıştırmada aynı kalsın
     "svg.fonttype": "none",
 })
 
@@ -196,15 +197,16 @@ def figur_a(kart: dict) -> list[dict]:
 
     fig.text(0.02, 0.975, "Figür A. Model kritik olayı bütün alt gruplarda ayırt ediyor; en zor grup ESI 3 (0,813)",
              ha="left", va="top", fontsize=10.5, fontweight="bold")
-    fig.text(0.02, 0.945, "Kritik olay: yoğun bakıma yatış ya da hastanede ölüm. Test seti 102.248 başvuru. Noktalı çizgi, triaj seviyesinin (ESI) tek başına tüm test setindeki değeridir.",
-             ha="left", va="top", fontsize=7.9, color=IKINCIL)
+    fig.text(0.02, 0.945, "Kritik olay: 12 saat içinde yoğun bakım yatışı, acilde kritik ilaç gereksinimi ya da 24 saat içinde ölüm. Test seti 102.248 başvuru.\n"
+             "Noktalı çizgi, triaj seviyesinin (ESI) tek başına tüm test setindeki değeridir.",
+             ha="left", va="top", fontsize=7.9, color=IKINCIL, linespacing=1.4)
     fig.text(0.02, 0.018,
              "● Bootstrap güven aralığı (model kartı).   ○ Yaklaşık aralık: Hanley ve McNeil (1982) formülü, toplu sayılardan.\n"
              "Kaynak: docs/model_card_triage_v1.json. Yeniden üretim: python scripts/figurler.py",
              ha="left", va="bottom", fontsize=7.2, color=IKINCIL, linespacing=1.4)
 
     for uzanti in ("png", "svg"):
-        fig.savefig(CIKTI / f"figur_a_orman.{uzanti}")
+        fig.savefig(CIKTI / f"figur_a_orman.{uzanti}", metadata={"Date": None} if uzanti == "svg" else None)
     plt.close(fig)
     return satirlar
 
@@ -270,7 +272,7 @@ def figur_b(kart: dict) -> None:
     fig.text(0.02, 0.025, "Kaynak: docs/model_card_triage_v1.json (test seti, n = 102.248). Yeniden üretim: python scripts/figurler.py",
              ha="left", va="bottom", fontsize=7.2, color=IKINCIL)
     for uzanti in ("png", "svg"):
-        fig.savefig(CIKTI / f"figur_b_kalibrasyon.{uzanti}")
+        fig.savefig(CIKTI / f"figur_b_kalibrasyon.{uzanti}", metadata={"Date": None} if uzanti == "svg" else None)
     plt.close(fig)
 
 
