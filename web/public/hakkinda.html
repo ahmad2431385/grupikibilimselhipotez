@@ -100,17 +100,19 @@
   <table>
     <tr><th>Ölçüt (test seti)</th><th>Kritik olay</th><th>Yatış</th></tr>
     <tr><td>AUROC, model</td><td><b>0,899</b> (%95 GA 0,896–0,903)</td><td><b>0,862</b> (0,860–0,864)</td></tr>
-    <tr><td>AUROC, yalnızca triaj seviyesi (ESI)</td><td>0,797</td><td>0,709</td></tr>
-    <tr><td>Fark, ESI kaydı olan başvurularda (eşleştirilmiş, %95 GA)</td><td>+0,095 (0,090–0,100)</td><td>+0,153 (0,150–0,156)</td></tr>
+    <tr><td>AUROC, yalnızca hemşirenin verdiği triaj seviyesi (ESI)</td><td>0,797</td><td>0,709</td></tr>
+    <tr><td>Fark, triaj seviyesi kaydı olan başvurularda (eşleştirilmiş, %95 GA)</td><td>+0,095 (0,090–0,100)</td><td>+0,153 (0,150–0,156)</td></tr>
     <tr><td>AUROC, 2018 ve sonrası</td><td>0,893</td><td>0,862</td></tr>
     <tr><td>Kalibrasyon eğimi (ideal 1)</td><td>0,99</td><td>1,00</td></tr>
     <tr><td>Kadın / erkek AUROC</td><td>0,904 / 0,892</td><td>0,860 / 0,861</td></tr>
   </table>
 
+  <p class="note"><b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan beş basamaklı triaj ölçeğidir (1 en acil). Bu sitede “sarı alan” denen grup, o verideki ESI 3 hastalarıdır; ESI 2 ise bir üst aciliyet seviyesidir. Bu eşleşme yaklaşıktır, birebir değildir: model Türkiye'deki kırmızı, sarı, yeşil alan uygulamasıyla henüz sınanmamıştır.</p>
+
   <h2 id="oncelik">Öncelik düzeyleri</h2>
   <table>
     <tr><th>Düzey</th><th>Hedef süre</th><th>Ne zaman?</th></tr>
-    <tr><td><span class="lv lv1">P1</span> Gizli yüksek risk</td><td>10 dk</td><td>Riski, kırmızı alana yakın (ESI 2) hastaların ortalamasına ulaşan sarı alan hastası. Sarı alanın en fazla %10'u.</td></tr>
+    <tr><td><span class="lv lv1">P1</span> Gizli yüksek risk</td><td>10 dk</td><td>Riski, bir üst aciliyet seviyesindeki (ESI 2) hastaların ortalamasına ulaşan sarı alan hastası. Sarı alanın en fazla %10'u.</td></tr>
     <tr><td><span class="lv lv2">P2</span> Çok öncelikli</td><td>30 dk</td><td>Öncelik puanı sarı alanın üst %25'inde.</td></tr>
     <tr><td><span class="lv lv3">P3</span> Öncelikli</td><td>60 dk</td><td>Orta %35.</td></tr>
     <tr><td><span class="lv lv4">P4</span> Standart</td><td>120 dk</td><td>Kalan hastalar. Hedef süreyi aşan P3/P4 hasta bir düzey yükselir.</td></tr>

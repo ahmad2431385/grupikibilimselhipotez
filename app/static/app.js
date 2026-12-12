@@ -564,7 +564,7 @@ function renderCard() {
   $("#cardSub").textContent = `${m.surum} · ${m.veri} · eğitim ${m.n_egitim?.toLocaleString("tr-TR")} başvuru · test ${m.n_test?.toLocaleString("tr-TR")} başvuru (hasta bazlı ayrılmış, modelin hiç görmediği hastalar)`;
   const ci = (c) => (c ? `%95 GA ${fmtNum(c[0])}–${fmtNum(c[1])}` : "");
   $("#cardBody").innerHTML = `
-    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi, ya da gelişten sonraki 24 saat içinde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>. <b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan 5 basamaklı triaj ölçeğidir; ESI 3 yaklaşık olarak sarı alana, ESI 2 bir üst aciliyet seviyesine karşılık gelir.</div>
+    <div class="callout"><b>Ne tahmin ediyor?</b> (1) <b>Kritik sonuç</b>: gelişten sonraki 12 saat içinde yoğun bakım yatışı, ya da acil kalışı sırasında vazopresör/inotrop, entübasyon ilacı, resüsitasyon ilacı (adenozin, IV atropin/amiodaron, alteplaz, %50 dekstroz, IV nalokson, bikarbonat, mannitol) verilmesi, ya da gelişten sonraki 24 saat içinde ölüm. Aciliyetin göstergesidir: bu ilaçların yarısı ilk 1,5 saatte verilir, YBÜ yatışlarının yarısı ilk 6 saatte gerçekleşir. (2) <b>Yatış</b>: servis/YBÜ yatışı veya başka hastaneye sevk. Model ESI veya renk kodunu <b>kullanmaz</b>. <b>ESI nedir?</b> Modelin geliştirildiği ABD hastanesinde kullanılan beş basamaklı triaj ölçeğidir (1 en acil). Bu ekranda “sarı alan” denen grup o verideki ESI 3 hastalarıdır; ESI 2 bir üst aciliyet seviyesidir. Eşleşme yaklaşıktır, birebir değildir.</div>
     <div class="callout"><b>Alanı kim belirler?</b> Kırmızı, sarı ve yeşil alan kararını model vermez; triaj hemşiresi ve kırmızı alan ölçütleri verir. Model yalnızca aynı alandaki hastaların sırasını önerir ve sarı alanda gözden kaçabilecek yüksek riski “gizli risk” olarak işaretler.${olcutBlock()}</div>
     <div class="metric-grid">
       <div class="mcard"><div class="lbl">Kritik sonuç · AUROC</div><div class="big">${fmtNum(m.kritik.auroc)}</div><div class="sub">${ci(m.kritik.ci)}</div></div>
@@ -572,17 +572,17 @@ function renderCard() {
       <div class="mcard"><div class="lbl">Kalibrasyon eğimi</div><div class="big">${fmtNum(m.kritik.kalibrasyon_egim, 2)} / ${fmtNum(m.yatis.kalibrasyon_egim, 2)}</div><div class="sub">kritik / yatış (ideal 1,00)</div></div>
       <div class="mcard"><div class="lbl">Kuyrukta kritik hastanın sırası</div><div class="big">${fmtNum(qs.kritik_hastanin_medyan_sirasi.model, 0)}. <span class="muted" style="font-size:14px">vs ${fmtNum(qs.kritik_hastanin_medyan_sirasi.rastgele, 0)}.</span></div><div class="sub">50 kişilik sarı alan, medyan</div></div>
     </div>
-    <h3 class="card-h">ESI ile karşılaştırma (test seti AUROC)</h3>
+    <h3 class="card-h">Hemşirenin verdiği triaj seviyesiyle (ESI) karşılaştırma · test seti AUROC</h3>
     <div class="bars">
-      ${bar("Kritik · ESI", m.kritik.karsilastirma.yalniz_ESI, 1, true)}
+      ${bar("Kritik · yalnız ESI", m.kritik.karsilastirma.yalniz_ESI, 1, true)}
       ${bar("Kritik · model", m.kritik.auroc, 1)}
-      ${bar("Yatış · ESI", m.yatis.karsilastirma.yalniz_ESI, 1, true)}
+      ${bar("Yatış · yalnız ESI", m.yatis.karsilastirma.yalniz_ESI, 1, true)}
       ${bar("Yatış · model", m.yatis.auroc, 1)}
     </div>
     <h3 class="card-h">Sarı alan (ESI 3) içinde öncelik düzeyleri · test seti</h3>
     <table class="simple"><thead><tr><th>Düzey</th><th class="num">Hastaların payı</th><th class="num">Kritik sonuç</th><th class="num">Yatış</th></tr></thead><tbody>
       ${Object.entries(lv).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">%${pct(v.ESI3_icindeki_pay, 1)}</td><td class="num">${v.kritik_oran == null ? "–" : "%" + pct(v.kritik_oran, 2)}</td><td class="num">${v.yatis_oran == null ? "–" : "%" + pct(v.yatis_oran)}</td></tr>`).join("")}
-      <tr class="muted"><td>Karşılaştırma: ESI 2</td><td></td><td class="num">%${pct(g.ESI2_kritik, 2)}</td><td class="num">%${pct(g.ESI2_yatis)}</td></tr>
+      <tr class="muted"><td>Karşılaştırma: bir üst seviye (ESI 2)</td><td></td><td class="num">%${pct(g.ESI2_kritik, 2)}</td><td class="num">%${pct(g.ESI2_yatis)}</td></tr>
     </tbody></table>
     <h3 class="card-h">50 kişilik sarı alan kuyruğu simülasyonu (${qs.kuyruk_sayisi.toLocaleString("tr-TR")} kuyruk)</h3>
     <table class="simple"><thead><tr><th></th><th class="num">Model sırası</th><th class="num">Geliş sırası (rastgele)</th></tr></thead><tbody>
@@ -592,7 +592,7 @@ function renderCard() {
     </tbody></table>
     ${zamanBlock(m)}
     ${permBlock(m)}
-    <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Laboratuvar değerleri modele girmez (triaj anında yok). Yaş 89 üstünde maskeli olduğu için 90 ve üstü tek grup sayılır. Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, ESI 2 düzeyinde dikkat gerektiğini söyler.</div>`;
+    <div class="callout"><b>Sınırlamalar.</b> Tek merkez (ABD, MIMIC-IV-ED 2011–2019). Laboratuvar değerleri modele girmez (triaj anında yok). Yaş 89 üstünde maskeli olduğu için 90 ve üstü tek grup sayılır. Türkiye'de dış doğrulama ve yeniden kalibrasyon yapılmadı. Sarı alanda kritik olay seyrek (yaklaşık %${pct(u.referans_oranlar_kalibrasyon.kritik_ESI3_ort, 1)}), bu yüzden P1 uyarısı alan her hastanın gerçekten kritik olmasını beklemeyin; uyarı, bir üst aciliyet seviyesindeki (ESI 2) hasta kadar dikkat gerektiğini söyler.</div>`;
 }
 
 function auditDetail(a) {
