@@ -218,7 +218,7 @@ table.cmp{border-radius:16px;border-collapse:separate;border-spacing:0}
 /* ================= SEO ve erişilebilirlik düzeltmeleri ================= */
 :root{--muted:#566174}
 footer .fh{color:#fff;margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;line-height:1.4}
-footer .wrap{grid-template-columns:1.5fr 1fr 1.1fr}
+footer .wrap{grid-template-columns:1.5fr 1fr 1.1fr 1fr}
 .share{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 0}
 .share span{color:#B8B1CC}
 .share a{border:1px solid #3A3158;border-radius:999px;padding:4px 12px;font-size:13.5px}
