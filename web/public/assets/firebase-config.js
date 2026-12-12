@@ -7,5 +7,5 @@ window.FIREBASE_CONFIG = {
   apiKey: "BURAYA_API_KEY",
   authDomain: "triaige-90244.firebaseapp.com",
   projectId: "triaige-90244",
-  appId: "BURAYA_APP_ID",
+  appId: "1:817662161941:web:fba516fc7874e3e2674a1c",
 };
