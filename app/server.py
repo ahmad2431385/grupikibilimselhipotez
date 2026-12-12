@@ -134,8 +134,16 @@ def reset_demo(st: Session, n: int = 50, seed: int = 7):
         rec["giris_ts"] = now - rec.pop("bekleme_dk") * 60
         rec["arrival_hour"] = datetime.fromtimestamp(rec["giris_ts"]).hour
         rec["durum"] = "bekliyor"
+    rng = random.Random(seed)
     for rec, sc in zip(recs, st.model.score(recs)):  # toplu skorlama
-        _score_and_store(st, rec, "demo_baslangic", sc.as_dict())
+        sc = sc.as_dict()
+        # Gerçekçi başlangıç: işleyen bir serviste çoğu hasta hedef süresi içindedir.
+        # Hedefi aşan bekleme, hastaların yaklaşık yedide biri dışında hedefin içine çekilir.
+        target = LEVELS[sc["duzey"]]["hedef_dk"]
+        wait = (now - rec["giris_ts"]) / 60
+        if wait > target * 0.9 and rng.random() > 0.15:
+            rec["giris_ts"] = now - rng.uniform(0.1, 0.9) * target * 60
+        _score_and_store(st, rec, "demo_baslangic", sc)
     st.counter = 1000
 
 
