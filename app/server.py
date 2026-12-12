@@ -171,6 +171,9 @@ def _public(rec: dict, now: float) -> dict:
     keep["onceki_tanilar"] = [COMORB_LABELS_TR[k] for k in COMORB_LABELS_TR if rec.get(k)]
     keep["skor"] = rec["skor"]
     keep.update(_effective(rec, now))
+    if rec.get("kirmizi_ts"):
+        keep["kirmizi_dk"] = round((now - rec["kirmizi_ts"]) / 60, 1)
+        keep["kirmizi_kaynak"] = rec.get("kirmizi_kaynak")
     return keep
 
 
@@ -262,11 +265,18 @@ def meta(_uid: str = Depends(_verify)):
 def queue(alan: str = "sari", st: Session = Depends(session)):
     now = time.time()
     with _lock:
-        rows = [_public(r, now) for r in st.patients.values() if r["alan"] == alan and r["durum"] == "bekliyor"]
-    rows.sort(key=lambda r: (LEVEL_ORDER.index(r["etkin_duzey"]), -r["skor"]["oncelik_puani"], -r["bekleme_dk"]))
-    for i, r in enumerate(rows, 1):
-        r["sira"] = i
-    counts = {a: sum(1 for r in st.patients.values() if r["alan"] == a and r["durum"] == "bekliyor") for a in ("kirmizi", "sari", "yesil")}
+        # Kırmızı alan hastası beklemez: öncelik kuyruğu yoktur, alınan hastalar sırasız listelenir (en yeni üstte).
+        active = "kirmizi_alanda" if alan == "kirmizi" else "bekliyor"
+        rows = [_public(r, now) for r in st.patients.values() if r["alan"] == alan and r["durum"] == active]
+        counts = {a: sum(1 for r in st.patients.values()
+                         if r["alan"] == a and r["durum"] == ("kirmizi_alanda" if a == "kirmizi" else "bekliyor"))
+                  for a in ("kirmizi", "sari", "yesil")}
+    if alan == "kirmizi":
+        rows.sort(key=lambda r: r.get("kirmizi_dk", 0))
+    else:
+        rows.sort(key=lambda r: (LEVEL_ORDER.index(r["etkin_duzey"]), -r["skor"]["oncelik_puani"], -r["bekleme_dk"]))
+        for i, r in enumerate(rows, 1):
+            r["sira"] = i
     return {"hastalar": rows, "alan_sayilari": counts, "sunucu_zamani": now}
 
 
@@ -287,6 +297,8 @@ def add_patient(t: TriageIn, st: Session = Depends(session)):
         rec["giris_ts"] = time.time()
         rec["arrival_hour"] = datetime.now().hour
         rec["durum"] = "bekliyor" if rec["alan"] != "kirmizi" else "kirmizi_alanda"
+        if rec["alan"] == "kirmizi":
+            rec["kirmizi_ts"], rec["kirmizi_kaynak"] = rec["giris_ts"], "triaj"
         _score_and_store(st, rec, "triage_formu")
         return _public(rec, time.time())
 
@@ -302,6 +314,7 @@ def action(pid: str, a: ActionIn, st: Session = Depends(session)):
             rec["alan"] = new
             if new == "kirmizi":
                 rec["durum"] = "kirmizi_alanda"
+                rec["kirmizi_ts"], rec["kirmizi_kaynak"] = time.time(), "yukseltildi"
             rec["geri_bildirim"] = {"eylem": a.eylem, "zaman": time.time()}
         elif a.eylem == "gec":
             if not a.gerekce:

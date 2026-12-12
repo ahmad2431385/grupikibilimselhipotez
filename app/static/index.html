@@ -35,13 +35,15 @@
 <main class="layout">
   <section class="queue-col">
     <div class="area-tabs" role="tablist">
-      <button class="area-tab" data-area="kirmizi" disabled><i class="dot red"></i>Kırmızı alan <b id="cnt-kirmizi">0</b></button>
+      <button class="area-tab" data-area="kirmizi"><i class="dot red"></i>Kırmızı alan <b id="cnt-kirmizi">0</b></button>
       <button class="area-tab active" data-area="sari"><i class="dot yellow"></i>Sarı alan <b id="cnt-sari">0</b></button>
       <button class="area-tab" data-area="yesil"><i class="dot green"></i>Yeşil alan <b id="cnt-yesil">0</b></button>
       <div class="spacer"></div>
       <div class="search"><input id="search" placeholder="Hasta, şikâyet veya ID ara"></div>
       <button class="btn ghost small" id="resetBtn" title="Yeni sentetik kuyruk üret">Demoyu sıfırla</button>
     </div>
+
+    <div class="red-note" id="redNote" hidden><b>Kırmızı alan hastası beklemez, doğrudan müdahaleye alınır.</b> Bu yüzden burada öncelik sırası yoktur; kırmızı alana alınan hastalar en yenisi üstte olacak şekilde listelenir.</div>
 
     <div class="kpis">
       <div class="kpi"><div class="kpi-label">Bekleyen hasta</div><div class="kpi-value" id="kpiWaiting">–</div></div>
@@ -61,7 +63,7 @@
 
     <div class="table-wrap">
       <table class="queue" aria-label="Bekleme kuyruğu">
-        <thead><tr>
+        <thead id="queueHead"><tr>
           <th class="c-rank">Sıra</th><th>Düzey</th><th>Hasta</th><th>Şikâyet</th>
           <th class="c-score">Öncelik puanı</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th class="c-wait">Bekleme / hedef</th>
         </tr></thead>

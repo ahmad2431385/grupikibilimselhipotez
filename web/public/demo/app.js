@@ -49,6 +49,8 @@ function fmtWait(min) {
   return h ? `${h} sa ${String(mm).padStart(2, "0")} dk` : `${mm} dk`;
 }
 
+function redSince(r) { return (r.kirmizi_dk ?? 0) + (Date.now() / 1000 + state.serverOffset - state.loadedAt) / 60; }
+
 function liveWait(r) {
   const now = Date.now() / 1000 + state.serverOffset;
   return r.bekleme_dk + (now - state.loadedAt) / 60;
@@ -71,7 +73,7 @@ async function loadQueue() {
     state.alertsDone = risky.filter((r) => r.geri_bildirim?.eylem === "gec");
     renderAlerts();
   }
-  if (!wasFirst) {
+  if (!wasFirst && state.area === "sari") {
     // Yeni gizli risk: akışı kesen pencere yerine kısa bildirim; ayrıntı "Uyarılar" alanında.
     const hot = fresh.filter((r) => r.skor.gizli_risk && !r.geri_bildirim);
     if (hot.length) { toast(`Yeni gizli risk uyarısı: ${hot.map((r) => r.ad).join(", ")}`); pulseAlerts(); }
@@ -85,10 +87,34 @@ async function loadQueue() {
   }
 }
 
+const HEAD_QUEUE = `<tr><th class="c-rank">Sıra</th><th>Düzey</th><th>Hasta</th><th>Şikâyet</th>
+  <th class="c-score">Öncelik puanı</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th class="c-wait">Bekleme / hedef</th></tr>`;
+const HEAD_RED = `<tr><th>Hasta</th><th>Şikâyet</th><th class="num">Kritik risk</th><th class="num">Yatış</th><th>Kırmızıya nasıl geldi</th><th>Kırmızı alanda</th></tr>`;
+
 function renderQueue(fresh = new Set()) {
   const q = state.search.trim().toLocaleLowerCase("tr");
   const rows = state.rows.filter((r) => !q || [r.ad, r.id, ...r.complaints.map(ccName)].join(" ").toLocaleLowerCase("tr").includes(q));
+  const red = state.area === "kirmizi";
   $("#emptyState").hidden = rows.length > 0;
+  $("#emptyState").textContent = red ? "Kırmızı alana alınmış hasta yok. Sarı alandaki bir hastada “Alanı yükselt”e basınca burada görünür." : "Bu alanda bekleyen hasta yok.";
+  $("#redNote").hidden = !red;
+  $(".kpis").hidden = red; $(".legend").hidden = red;
+  $("#queueHead").innerHTML = red ? HEAD_RED : HEAD_QUEUE;
+  if (red) {
+    $("#queueBody").innerHTML = rows.map((r) => {
+      const s = r.skor;
+      const extra = r.complaints.length > 2 ? `<span class="chip more-chip" title="${esc(r.complaints.slice(2).map(ccName).join(", "))}">+${r.complaints.length - 2}</span>` : "";
+      return `<tr data-id="${esc(r.id)}" class="${r.id === state.selected ? "sel" : ""} ${fresh.has(r.id) ? "new" : ""}">
+        <td class="c-pt"><div class="pline"><i class="dot red"></i><span class="pname" title="${esc(r.id)}">${esc(r.ad)}</span></div><div class="pmeta">${r.age ?? "?"} yaş · ${r.sex === "E" ? "E" : "K"} · ${r.arrival === "ambulans" ? "Ambulans" : "Ayakta"}</div></td>
+        <td class="c-cc"><div class="chips">${r.complaints.slice(0, 2).map((c) => `<span class="chip">${esc(ccName(c))}</span>`).join("")}${extra}</div></td>
+        <td class="num risk">${s.kapsam_disi ? "–" : "%" + pctR(s.p_kritik, 1)}</td>
+        <td class="num risk">${s.kapsam_disi ? "–" : "%" + pctR(s.p_yatis)}</td>
+        <td>${r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı"}</td>
+        <td class="wait">${fmtWait(redSince(r))}<small> önce</small></td>
+      </tr>`;
+    }).join("");
+    return;
+  }
   $("#queueBody").innerHTML = rows.map((r) => {
     const s = r.skor, wait = liveWait(r), over = wait > r.hedef_dk;
     const frac = Math.min(1, wait / r.hedef_dk);
@@ -116,6 +142,7 @@ function renderQueue(fresh = new Set()) {
 }
 
 function renderKpis() {
+  if (state.area === "kirmizi") return;
   const rows = state.rows;
   $("#kpiWaiting").textContent = rows.length;
   $("#kpiP1").textContent = rows.filter((r) => r.skor.gizli_risk).length;
@@ -164,7 +191,7 @@ function vital(k, v, unit, abn) {
 }
 
 function renderDetail(r) {
-  const s = r.skor, L = state.meta.duzeyler[r.etkin_duzey];
+  const s = r.skor, L = state.meta.duzeyler[r.etkin_duzey], red = r.alan === "kirmizi";
   const ref = state.meta.model?.urun?.referans_oranlar_kalibrasyon || {};
   const k100 = Math.round(s.p_kritik * 100), y10 = Math.round(s.p_yatis * 10);
   const up = s.gerekceler.filter((g) => g.yon === "artiriyor");
@@ -176,10 +203,10 @@ function renderDetail(r) {
     .filter(([k]) => r[k]).map(([, v]) => v);
   $("#detail").innerHTML = `
     <div class="d-head">
-      <div class="d-title"><div><h2>${esc(r.ad)}</h2><div class="d-sub">${r.age ?? "?"} yaş · ${r.sex === "E" ? "Erkek" : "Kadın"} · ${r.arrival === "ambulans" ? "Ambulansla geldi" : "Ayakta geldi"} · ${esc(r.id)}</div></div><span class="rank">#${r.sira}</span></div>
-      <div class="d-level ${r.etkin_duzey}"><span class="lv ${r.etkin_duzey}">${r.etkin_duzey}</span>
-        <div><div class="t">${esc(L.ad)} · hedef ${L.hedef_dk} dk içinde</div><div class="s">${esc(L.aciklama)}${r.etkin_duzey !== s.duzey ? ` · Bekleme hedefi aşıldığı için ${s.duzey}'den yükseltildi` : ""}</div></div></div>
-      <div class="d-sub" style="margin-top:8px">${fmtWait(wait)} bekliyor · öncelik puanı <b>${Math.round(s.oncelik_puani)}</b>/100 · sarı alandaki hastaların yaklaşık %${Math.min(99, Math.round(s.oncelik_puani))}'inden daha öncelikli</div>
+      <div class="d-title"><div><h2>${esc(r.ad)}</h2><div class="d-sub">${r.age ?? "?"} yaş · ${r.sex === "E" ? "Erkek" : "Kadın"} · ${r.arrival === "ambulans" ? "Ambulansla geldi" : "Ayakta geldi"} · ${esc(r.id)}</div></div>${red ? "" : `<span class="rank">#${r.sira}</span>`}</div>
+      ${red ? `<div class="d-level P1"><i class="dot red"></i><div><div class="t">Kırmızı alanda · ${fmtWait(redSince(r))} önce alındı</div><div class="s">${r.kirmizi_kaynak === "yukseltildi" ? "Sarı alandan yükseltildi" : "Triajda kırmızı alana alındı"} · bu hasta sıra beklemez</div></div></div>` : `<div class="d-level ${r.etkin_duzey}"><span class="lv ${r.etkin_duzey}">${r.etkin_duzey}</span>
+        <div><div class="t">${esc(L.ad)} · hedef ${L.hedef_dk} dk içinde</div><div class="s">${esc(L.aciklama)}${r.etkin_duzey !== s.duzey ? ` · Bekleme hedefi aşıldığı için ${s.duzey}'den yükseltildi` : ""}</div></div></div>`}
+      <div class="d-sub" style="margin-top:8px" ${red ? "hidden" : ""}>${fmtWait(wait)} bekliyor · öncelik puanı <b>${Math.round(s.oncelik_puani)}</b>/100 · sarı alandaki hastaların yaklaşık %${Math.min(99, Math.round(s.oncelik_puani))}'inden daha öncelikli</div>
     </div>
     ${s.kapsam_disi ? `<div class="d-section"><ul class="warnlist"><li>${esc(s.kapsam_disi)}</li></ul></div>` : ""}
     <div class="d-section">
@@ -223,7 +250,7 @@ function renderDetail(r) {
         <span>Kullandığı ilaçlar</span><span>${r.med_count == null ? "bilinmiyor" : `${r.med_count} ilaç${meds.length ? " · " + meds.join(", ") : ""}`}</span>
       </div>
     </div>
-    <div class="d-actions">
+    <div class="d-actions" ${red ? "hidden" : ""}>
       <button class="btn primary" data-act="muayeneye_al">Muayeneye al</button>
       <button class="btn ghost" data-act="alan_yukselt">Alanı yükselt</button>
       ${s.gizli_risk && !r.geri_bildirim ? `<button class="btn ghost" data-act="gec_ac">Uyarıyı geç…</button>` : ""}
