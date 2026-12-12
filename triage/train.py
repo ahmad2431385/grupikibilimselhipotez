@@ -7,7 +7,8 @@ Modeller (ana sürüm ESI KULLANMAZ; Türkiye'de ESI yok):
     kritik : P(acil kalışında kritik müdahale veya ölüm)
 
 Bölme (hasta bazlı, aynı hasta iki tarafa düşmez): eğitim %65, kalibrasyon %10, test %25.
-Hiperparametre seçimi ve erken durdurma eğitim içindeki iç doğrulamayla yapılır; test yalnızca en sonda bir kez açılır.
+Hiperparametre seçimi ve erken durdurma eğitim içindeki iç doğrulamayla yapılır; test seti seçimde kullanılmaz.
+(Not: test seti v1, v1.1, v1.2 ve v1.3 sürümlerinin her birinde ölçüldü; bkz. docs/bilimsel_iz.md.)
 
 Çıktılar:
     <out>/bundle.joblib  : modeller + kalibratörler + eşikler + referans dağılımlar (hasta satırı İÇERMEZ)

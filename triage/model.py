@@ -5,7 +5,7 @@
 - p_yatis  : yatış/sevk olasılığı
 - Öncelik puanı (0-100): sarı alan referans popülasyonunda kritik riskin (ağırlık 0,7) ve yatış riskinin
   (ağırlık 0,3) yüzdelik sırası. 90 = bu hasta sarı alandaki hastaların ~%90'ından daha öncelikli.
-- Gizli yüksek risk (P1): ESI 2 hastası kadar riskli (kritik VEYA yatış eşiği). Akışı kesen tek uyarı.
+- Gizli yüksek risk (P1): ESI 2 hastası kadar riskli (kritik VEYA yatış eşiği). Arayüzde ayrı "Uyarılar" alanında gösterilir.
 - P2 / P3 / P4: öncelik puanının sarı alan dağılımındaki dilimleri.
 - Bekleme süresi hedefi aşılırsa hasta bir düzey yükseltilir (yaşlanma): düşük skor hastayı süresiz bekletemez.
 """
