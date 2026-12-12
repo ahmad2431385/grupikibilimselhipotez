@@ -18,7 +18,7 @@ sıralayabilir; böylece sırada bekleyen gizli yüksek riskli hasta öne alına
 
 Canlı site ve demo: <https://triaige.hemsefer.com>
 
-**Ekip (HSV Grup 2):** Ahmad Omar MUKHTAR, Zekeriyya Esad GEZEN, Muhammed KANAL, Abdullah KARA, İbrahim Talha KELEŞ. İletişim: 0551 892 97 58.
+**Ekip (HSV Grup 2):** Ahmad Omar MUKHTAR, Zekeriyya Esad GEZEN, Muhammed KANAL, Abdullah KARA, İbrahim Talha KELEŞ. İletişim: triaige@hsvgrup2.com.tr, 0551 892 97 58, 0551 134 96 56.
 
 ## Nereden başlamalı: okuma rehberi
 
