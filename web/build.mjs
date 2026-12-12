@@ -54,7 +54,8 @@ writeFileSync(join(demo, "index.html"), html);
 // Sürüm eki: tarayıcı ve CDN eski .js/.css dosyasını saklamasın diye adreslere içerik özeti eklenir (?v=...).
 // Dosya değişmedikçe ek de değişmez; derleme yinelenebilir kalır.
 const versioned = ["/assets/site.css", "/assets/site.js", "/assets/auth.js", "/assets/firebase-config.js",
-  "/assets/demo-shell.js", "/demo/app.js", "/demo/styles.css"];
+  "/assets/demo-shell.js", "/demo/app.js", "/demo/styles.css",
+  ...readdirSync(join(pub, "assets", "img")).filter((f) => f.endsWith(".webp")).map((f) => "/assets/img/" + f)];
 const ver = Object.fromEntries(versioned.map((u) => [u, createHash("sha256").update(readFileSync(join(pub, u))).digest("hex").slice(0, 10)]));
 const pages = [...readdirSync(pub).filter((f) => f.endsWith(".html")).map((f) => join(pub, f)), join(demo, "index.html")];
 for (const page of pages) {
